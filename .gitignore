@@ -1,0 +1,35 @@
+# Credentials, source workbooks and operational data
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.xlsx
+*.xls
+*.zip
+*.csv
+!cases/string-lights/orders.csv
+*.sqlite*
+*.db
+*.log
+*.gguf
+/data/
+/imports/
+/exports/
+/local/
+/sources/
+/runs/
+/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,49 @@
+# Local release roadmap
+
+An order coordinator needs to decide what to ship after a short delivery.
+The first release covers whole orders for one warehouse, one scarce product
+at a time and a single dispatch day. Other items are assumed available.
+When a promise cannot be met, the coordinator needs to see the conflict
+before approving any change.
+
+## 1. Recover one shipment plan
+
+Start with the [five-order case](../cases/string-lights/README.md).
+Build an oldest-first baseline and a planner that keeps confirmed promises,
+then maximizes the number of complete orders. Break ties in favor of older
+orders. Show which orders wait and why. Save and reopen a reviewed plan.
+
+Give a local AI agent read-only tools to inspect a supplier update, check
+stock and commitments, and request a plan. The planner owns the arithmetic.
+Compare the agent with simpler rules on the same inputs. Require evidence
+for interpreted quantities and dates, and ask for review when they are unclear.
+
+**Acceptance.** Reproduce the three reference plans, detect an impossible
+promise and reopen an approved decision. Record an actual local agent trial,
+including any failures, separately from scripted tests.
+
+## 2. Handle changes and test the limits
+
+Exercise late and partial deliveries, conflicting messages, stock changes
+during review, and competing reservations. Recheck availability at approval.
+Avoid duplicate reservations on retry. Only a human can authorize changes
+to the local simulation.
+
+**Acceptance.** Check plans against exhaustive results on small cases.
+Test that stale or repeated approvals cannot oversell stock. Freeze separate
+unseen cases and expected outcomes before evaluation. Report kept and
+missed commitments, orders filled, incorrect interpretations, unsupported
+claims and cases referred to a person.
+
+## 3. Package and demonstrate the workflow
+
+Provide a local installation and an interactive walkthrough with several
+disruptions. Identify historical inputs, simulated events, recorded AI
+results and live behavior in each example.
+
+**Acceptance.** Verify a fresh installation and the walkthrough at desktop
+and phone widths. Reopen a decision and reproduce the published examples
+offline without model credentials.
+
+Live store updates, customer messages, payments, split shipments and
+transfers between warehouses are outside this release.

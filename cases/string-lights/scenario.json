@@ -1,0 +1,10 @@
+{
+  "stock_code": "22468",
+  "sets_available": 6,
+  "promised_invoice": "536398",
+  "examples": {
+    "oldest_first": ["536398", "536412"],
+    "most_orders_without_promise": ["536412", "536488", "536523", "536557"],
+    "most_orders_with_promise": ["536398", "536488", "536557"]
+  }
+}
