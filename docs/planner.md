@@ -52,6 +52,10 @@ A and B need six sets together. The planner reports one missing set,
 lists both commitments and gives no recommendation. The comparisons show
 which promises they would miss. A coordinator must resolve the conflict.
 
+To keep a feasible recommendation for later review, see
+[Save and reopen a decision](decisions.md). The following statuses apply
+to planning without saving.
+
 | Exit status | Meaning |
 | ---: | --- |
 | 0 | A feasible plan is available. |

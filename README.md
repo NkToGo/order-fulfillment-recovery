@@ -34,11 +34,32 @@ cannot keep. The planner flags the shortage and withholds its recommendation.
 [inspect the five invoices and assumptions](cases/string-lights/README.md).
 The invoices come from a UK retailer. The shortage and promise are simulated.
 
+## Save and reopen a decision
+
+Review the recommendation and type `APPROVE` at the prompt to save it
+locally. Press Enter to cancel.
+
+```sh
+python -m recovery cases/string-lights/orders.csv --available 6 --promise 536398 --save morning
+```
+
+In a new terminal at the same repository root, list decisions and reopen
+the allocation even if the CSV has changed.
+
+```sh
+python -m recovery --list
+python -m recovery --open morning
+```
+
+The [decision record](docs/decisions.md) preserves stock, promises,
+shipments and waiting orders at approval time. Check current stock before
+using an earlier plan.
+
 ## Scope
 
 Each run covers one scarce product, one warehouse and one dispatch day.
-An order ships in full or waits. The planner makes no reservations and
-sends no updates. Saved decisions and optional AI investigation are
+An order ships in full or waits. Saving a decision makes no reservations
+and sends no updates. Optional AI investigation and stock rechecks are
 [planned](docs/roadmap.md).
 
 ## Verify the example

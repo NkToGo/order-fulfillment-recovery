@@ -11,6 +11,9 @@
 !cases/string-lights/orders.csv
 *.sqlite*
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.log
 *.gguf
 /data/

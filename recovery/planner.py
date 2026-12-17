@@ -81,7 +81,7 @@ def _most_orders(orders: list[Order], available: int) -> set[str]:
     return {orders[i].invoice for i in selected}
 
 
-def _validate_orders(rows: list[Order], promised: Iterable[str]) -> set[str]:
+def validate_orders(rows: list[Order], promised: Iterable[str]) -> set[str]:
     """Check that the batch and all promises identify unambiguous whole orders."""
     if not rows:
         raise ValueError("provide at least one order")
@@ -113,6 +113,19 @@ def _validate_orders(rows: list[Order], promised: Iterable[str]) -> set[str]:
     return required
 
 
+def describe_plan(
+    rows: list[Order], available: int, required: set[str], selected: set[str]
+) -> Plan:
+    """Describe an existing selection in invoice order without optimizing it."""
+    ship = tuple(row for row in rows if row.invoice in selected)
+    remaining = available - sum(row.sets for row in ship)
+    waiting = tuple(
+        Wait(row, row.sets - remaining) for row in rows if row.invoice not in selected
+    )
+    missed = tuple(wait.order.invoice for wait in waiting if wait.order.invoice in required)
+    return Plan(ship, waiting, remaining, missed)
+
+
 def compare(
     orders: Iterable[Order], available: int, promised: Iterable[str] = ()
 ) -> Comparison:
@@ -124,26 +137,17 @@ def compare(
     if type(available) is not int or available < 0:
         raise ValueError("available stock must be a nonnegative integer")
     rows = list(orders)
-    required = _validate_orders(rows, promised)
+    required = validate_orders(rows, promised)
     rows.sort(key=lambda row: (row.issued, row.invoice))
     commitments = tuple(row for row in rows if row.invoice in required)
     spare = available - sum(row.sets for row in commitments)
 
-    def describe(selected: set[str]) -> Plan:
-        ship = tuple(row for row in rows if row.invoice in selected)
-        remaining = available - sum(row.sets for row in ship)
-        waiting = tuple(
-            Wait(row, row.sets - remaining) for row in rows if row.invoice not in selected
-        )
-        missed = tuple(row.invoice for row in commitments if row.invoice not in selected)
-        return Plan(ship, waiting, remaining, missed)
-
-    oldest = describe(_oldest_first(rows, available))
-    most = describe(_most_orders(rows, available))
+    oldest = describe_plan(rows, available, required, _oldest_first(rows, available))
+    most = describe_plan(rows, available, required, _most_orders(rows, available))
     protected = most
     if spare < 0:
         protected = None
     elif required:
         optional = [row for row in rows if row.invoice not in required]
-        protected = describe(required | _most_orders(optional, spare))
+        protected = describe_plan(rows, available, required, required | _most_orders(optional, spare))
     return Comparison(oldest, most, protected, commitments, max(0, -spare))

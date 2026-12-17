@@ -9,10 +9,11 @@ from pathlib import Path
 from scripts.verify_case import CASE
 
 
-def run_planner(*args):
+def run_planner(*args, answer=""):
     return subprocess.run(
         [sys.executable, "-B", "-m", "recovery", *args],
-        cwd=Path(__file__).resolve().parents[1], text=True, capture_output=True, timeout=10,
+        cwd=Path(__file__).resolve().parents[1], input=answer, text=True, capture_output=True,
+        timeout=10,
     )
 
 
@@ -62,3 +63,77 @@ class CommandTests(unittest.TestCase):
                     self.assertEqual(run.returncode, 2, run.stderr)
                     self.assertEqual(run.stdout, "")
                     self.assertNotIn("Traceback", run.stderr)
+
+
+class DecisionCommandTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.db = Path(work.name) / "local #1" / "plans.sqlite3"
+        self.csv = Path(work.name) / "input.csv"
+        self.csv.write_bytes((CASE / "orders.csv").read_bytes())
+
+    def command(self, *args, answer=""):
+        return run_planner(*args, "--database", self.db, answer=answer)
+
+    def test_approval_and_reopening_across_processes_without_source(self):
+        saved = self.command(self.csv, "--available", "6", "--promise", "536398",
+                             "--save", "morning", answer="APPROVE\n")
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        self.assertLess(saved.stdout.index("Recommendation for approval"),
+                        saved.stdout.index("Type APPROVE"))
+        self.csv.unlink()
+        before = self.db.read_bytes()
+        listed = self.command("--list")
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn("22468 | morning", listed.stdout)
+        opened = self.command("--open", "morning")
+        self.assertEqual(opened.returncode, 0, opened.stderr)
+        self.assertIn("Historical snapshot", opened.stdout)
+        self.assertIn("sets available: 6", opened.stdout)
+        self.assertIn("Promised invoices (sets): 536398 (4)", opened.stdout)
+        self.assertIn("Ship 536398 | sets: 4 | issued 2010-12-01 10:52", opened.stdout)
+        self.assertIn("Wait 536412 | needs 2, short by 2", opened.stdout)
+        self.assertNotIn("Comparison only", opened.stdout)
+        reviewed = saved.stdout.split("Recommendation for approval")[1].split("Type APPROVE")[0]
+        self.assertEqual(opened.stdout.split("Approved allocation")[1], reviewed)
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_existing_name_fails_before_asking_for_another_approval(self):
+        args = (self.csv, "--available", "6", "--save", "morning")
+        first = self.command(*args, answer="APPROVE\n")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        again = self.command(*args)
+        self.assertEqual(again.returncode, 2, again.stderr)
+        self.assertIn("already exists", again.stderr)
+        self.assertNotIn("Type APPROVE", again.stdout)
+
+    def test_cancellation_and_eof_never_create_a_database(self):
+        for answer in ("", "\n", "yes\n", "approve\n"):
+            with self.subTest(answer=answer):
+                result = self.command(self.csv, "--available", "6", "--save", "test",
+                                      answer=answer)
+                self.assertEqual(result.returncode, 3, result.stderr)
+                self.assertIn("Nothing saved", result.stdout)
+                self.assertFalse(self.db.parent.exists())
+
+    def test_conflict_cannot_be_approved(self):
+        result = self.command(self.csv, "--available", "3", "--promise", "536398",
+                              "--save", "test", answer="APPROVE\n")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("REVIEW REQUIRED", result.stdout)
+        self.assertNotIn("Type APPROVE", result.stdout)
+        self.assertFalse(self.db.exists())
+
+    def test_read_only_modes_and_argument_errors_never_create_a_database(self):
+        self.assertIn("No decisions saved", self.command("--list").stdout)
+        for args in (
+            ("--open", "unknown"), ("--open", "test", "--available", "4"),
+            ("--list", "--save", "test"), ("--list", self.csv), ("--list", "--promise", "A"),
+            (self.csv, "--available", "6", "--save", " "), (self.csv, "--available", "6"),
+        ):
+            with self.subTest(args=args):
+                run = self.command(*args, answer="APPROVE\n")
+                self.assertEqual(run.returncode, 2, run.stderr)
+                self.assertNotIn("Traceback", run.stderr)
+                self.assertFalse(self.db.exists())

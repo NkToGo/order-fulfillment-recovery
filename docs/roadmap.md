@@ -14,9 +14,10 @@ It explains which orders wait and flags impossible commitments.
 The [five-order case](../cases/string-lights/README.md) supplies a
 reproducible example.
 
-Next, save and reopen a reviewed plan.
+A coordinator can [approve and reopen a decision](decisions.md) locally.
+The record preserves the stock and choices shown at review time.
 
-Give a local AI agent read-only tools to inspect a supplier update, check
+Next, give a local AI agent read-only tools to inspect a supplier update, check
 stock and commitments, and request a plan. The planner owns the arithmetic.
 Compare the agent with simpler rules on the same inputs. Require evidence
 for interpreted quantities and dates, and ask for review when they are unclear.
