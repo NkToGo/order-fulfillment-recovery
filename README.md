@@ -8,27 +8,48 @@ options and see which customer promises each one keeps.
 > Five orders need ten sets of lights. Six sets are available. The first
 > customer has already been promised dispatch today.
 
-## What changes when you protect a promise?
+## Try the planner
 
-Shipping the oldest orders first fills **two orders**. Sending the four
-smaller orders instead would break the promise. Shipping the first order
-and two single-set orders keeps the promise and fills **three orders**.
+From the repository root, run this command with Python 3.10 or later.
+The planner runs offline using the Python standard library.
 
-The [invoice data](cases/string-lights/orders.csv) comes from a UK retailer.
-The stock shortage and promise are simulated. The example and its offline
-checks are available now. The planner, saved decisions and optional AI
-investigation are [planned](docs/roadmap.md).
+```sh
+python -m recovery cases/string-lights/orders.csv --available 6 --promise 536398
+```
+
+| Plan | Orders shipped | Keeps the 10:52 promise |
+| --- | ---: | --- |
+| Protect the promise, then fill as many orders as possible | **3** | Yes |
+| Oldest first | 2 | Yes |
+| Fill the most orders ignoring promises | 4 | No |
+
+The first order takes four sets. With the two remaining sets, the retailer
+can ship two single-set orders. The planner names the two orders that wait
+and shows how many additional sets each needs.
+
+Change `--available 6` to `--available 3` to see a promise the retailer
+cannot keep. The planner flags the shortage and withholds its recommendation.
+
+**[Plan with your own CSV](docs/planner.md)** or
+[inspect the five invoices and assumptions](cases/string-lights/README.md).
+The invoices come from a UK retailer. The shortage and promise are simulated.
+
+## Scope
+
+Each run covers one scarce product, one warehouse and one dispatch day.
+An order ships in full or waits. The planner makes no reservations and
+sends no updates. Saved decisions and optional AI investigation are
+[planned](docs/roadmap.md).
 
 ## Verify the example
-
-From a checkout with Python 3.10 or later, run the following commands.
-The offline checks use the Python standard library.
 
 ```sh
 python scripts/verify_case.py
 python -m unittest discover -s tests -v
 ```
 
-The first command checks the supplied extract and all three proposed plans.
+The first command checks the supplied extract and all 32 ways to select
+from five orders. The tests compare the planner with those results and
+an exhaustive search over [small orders](docs/planner.md#verification).
 [Check the original workbook](cases/string-lights/README.md#check-the-original-workbook)
 to reproduce the invoice evidence independently.

@@ -8,10 +8,13 @@ before approving any change.
 
 ## 1. Recover one shipment plan
 
-Start with the [five-order case](../cases/string-lights/README.md).
-Build an oldest-first baseline and a planner that keeps confirmed promises,
-then maximizes the number of complete orders. Break ties in favor of older
-orders. Show which orders wait and why. Save and reopen a reviewed plan.
+The [local planner](planner.md) compares oldest-first allocation with
+plans that maximize whole orders, with and without confirmed promises.
+It explains which orders wait and flags impossible commitments.
+The [five-order case](../cases/string-lights/README.md) supplies a
+reproducible example.
+
+Next, save and reopen a reviewed plan.
 
 Give a local AI agent read-only tools to inspect a supplier update, check
 stock and commitments, and request a plan. The planner owns the arithmetic.
