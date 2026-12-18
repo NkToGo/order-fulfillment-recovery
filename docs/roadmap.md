@@ -32,10 +32,13 @@ including any failures, separately from scripted tests.
 
 ## 2. Handle changes and test the limits
 
-Exercise late and partial deliveries, conflicting messages, stock changes
-during review, and competing reservations. Recheck availability at approval.
-Avoid duplicate reservations on retry. Only a human can authorize changes
-to the local simulation.
+The planner [rechecks simulated stock at approval](decisions.md#change-stock-during-review).
+If the count changes during review, the coordinator must review the revised
+allocation. Recording a decision still leaves the sets available.
+
+Next, handle competing reservations and avoid duplicate reservations on
+retry. Exercise late and partial deliveries and conflicting messages.
+Only a human can authorize changes to the local simulation.
 
 **Acceptance.** Check plans against exhaustive results on small cases.
 Test that stale or repeated approvals cannot oversell stock. Freeze separate

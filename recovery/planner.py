@@ -36,7 +36,7 @@ class Comparison:
     shortfall: int
 
 
-def _identifier(value: str) -> bool:
+def is_identifier(value: str) -> bool:
     return isinstance(value, str) and value.isprintable() and value != "" and value == value.strip()
 
 
@@ -89,7 +89,7 @@ def validate_orders(rows: list[Order], promised: Iterable[str]) -> set[str]:
     for row in rows:
         if not isinstance(row, Order):
             raise ValueError("expected an Order for each invoice")
-        if not _identifier(row.invoice) or not _identifier(row.stock_code):
+        if not is_identifier(row.invoice) or not is_identifier(row.stock_code):
             raise ValueError("invoice and stock code must be nonempty, unpadded identifiers")
         if row.invoice in invoices:
             raise ValueError(f"duplicate invoice {row.invoice}")
@@ -105,7 +105,7 @@ def validate_orders(rows: list[Order], promised: Iterable[str]) -> set[str]:
         raise ValueError("pass promised invoices as a collection of identifiers")
     required = set()
     for invoice in promised:
-        if not _identifier(invoice) or invoice not in invoices:
+        if not is_identifier(invoice) or invoice not in invoices:
             raise ValueError(f"unknown promised invoice {invoice!r}")
         if invoice in required:
             raise ValueError(f"duplicate promise for {invoice}")

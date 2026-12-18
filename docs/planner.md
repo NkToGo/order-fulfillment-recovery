@@ -37,6 +37,9 @@ Omit it if there are none.
 python -m recovery /path/to/orders.csv --available 5 --promise A
 ```
 
+For a shared simulated count, [record stock locally](decisions.md#change-stock-during-review)
+and omit `--available`. The planner rechecks that count on approval.
+
 Order A takes four sets and C takes the last one. B waits for two more sets.
 Each waiting order's shortage is measured against the stock left after
 the plan. These figures apply to each order separately. Adding them up

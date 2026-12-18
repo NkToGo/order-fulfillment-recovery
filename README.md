@@ -79,12 +79,23 @@ The [decision record](docs/decisions.md) preserves stock, promises,
 shipments and waiting orders at approval time. Check current stock before
 using an earlier plan.
 
+## What if stock changes during review?
+
+When the count drops from six sets to four, only the promised order
+still fits. The planner discards the old approval, shows which orders
+now have to wait and asks for a fresh decision. At three sets it reports
+the shortage and stops.
+
+[Try the change in two terminals](docs/decisions.md#change-stock-during-review)
+using a shared local count. The planner can detect only changes recorded
+in the same simulation database.
+
 ## Scope
 
 Each run covers one scarce product, one warehouse and one dispatch day.
 An order ships in full or waits. Saving a decision makes no reservations
 and sends no updates. The [local agent](docs/investigation.md#optional-local-agent)
-is experimental. Stock rechecks at approval are [planned](docs/roadmap.md).
+is experimental. See the [release roadmap](docs/roadmap.md).
 
 ## Verify the example
 

@@ -6,7 +6,10 @@ import sqlite3
 from collections.abc import Sequence
 from pathlib import Path
 
-from .decisions import check_destination, list_decisions, open_decision, save_decision
+from .decisions import (
+    StockChanged, check_destination, list_decisions, open_decision, read_stock,
+    save_decision, set_stock,
+)
 from .orders import read_orders
 from .planner import Comparison, Order, Plan, compare
 
@@ -35,25 +38,85 @@ def show_inputs(rows: Sequence[Order], available: int, commitments: tuple[Order,
         ))
 
 
-def review(result: Comparison, database: Path, name: str) -> int:
+def show_options(result: Comparison, *, saving: bool) -> None:
     if result.protected is None:
-        return 1
+        print(f"REVIEW REQUIRED | extra sets needed to keep all promises: {result.shortfall}")
+        print("No plan recommended. Review the stock or commitments before proceeding.")
+    elif not saving:
+        title = "Keeps all promises" if result.commitments else "Most whole orders"
+        show_plan(title, result.protected)
+
+    show_plan("Comparison only: oldest first", result.oldest_first)
+    if result.commitments:
+        show_plan("Comparison only: most orders ignoring promises", result.most_orders)
+
+
+def approve(plan: Plan, database: Path, name: str) -> bool:
     print(f"\nReview {name!r} for {database}. No stock will be reserved.")
-    show_plan("Recommendation for approval", result.protected, detail=True)
+    show_plan("Recommendation for approval", plan, detail=True)
     try:
-        answer = input("Type APPROVE to save this decision, or press Enter to cancel: ")
+        return input("Type APPROVE to save this decision, or press Enter to cancel: ") == "APPROVE"
     except (EOFError, KeyboardInterrupt):
-        answer = ""
-    if answer != "APPROVE":
-        print("Decision cancelled. Nothing saved.")
-        return 3
-    save_decision(database, name, result)
-    print(f"Saved decision {name!r} in {database}.")
-    return 0
+        return False
+
+
+def plan_orders(args: argparse.Namespace, database: Path) -> int:
+    if args.orders is None:
+        raise ValueError("planning requires an orders CSV")
+    saving = args.save is not None
+    if saving:
+        check_destination(database, args.save)
+    elif args.database is not None and args.available is not None:
+        raise ValueError("omit --available to plan with stock from --database")
+    rows = read_orders(args.orders)
+    if not rows:
+        raise ValueError("provide at least one order")
+    code = rows[0].stock_code
+    stock = read_stock(database, code) if saving or args.available is None else None
+    if stock is None and args.available is None:
+        raise ValueError(f"no local count for {code!r}. Supply --available or use --set-stock first")
+    if stock is not None and args.available is not None and args.available != stock.available:
+        raise ValueError(f"local count for {code!r} is {stock.available}. "
+                         "Omit --available to use it or update it with --set-stock")
+
+    while True:
+        available = stock.available if stock else args.available
+        result = compare(rows, available, args.promise)
+        show_inputs(rows, available, result.commitments)
+        if stock:
+            print(f"Simulated stock revision {stock.revision} in {database}")
+        elif saving:
+            print("Manual count. No local stock recorded for this product.")
+        show_options(result, saving=saving)
+        if result.protected is None:
+            return 1
+        if not saving:
+            return 0
+        if not approve(result.protected, database, args.save):
+            print("Decision cancelled. Nothing saved.")
+            return 3
+        try:
+            save_decision(database, args.save, result, stock=stock)
+        except StockChanged as change:
+            previous = f"revision {stock.revision}" if stock else "manual count"
+            stock = change.current
+            print(f"\nStock changed during review for {code}: {available} -> {stock.available} sets "
+                  f"({previous} -> revision {stock.revision}).")
+            print("Previous approval discarded. Nothing saved. Rechecking promises.\n")
+            continue
+        print(f"Saved decision {args.save!r} in {database}.")
+        return 0
 
 
 def run(args: argparse.Namespace) -> int:
     database = args.database or Path("local/decisions.sqlite3")
+    if args.set_stock is not None:
+        if args.orders is not None or args.promise or args.available is None:
+            raise ValueError("use --set-stock CODE with --available COUNT and no orders or promises")
+        stock = set_stock(database, args.set_stock, args.available)
+        print(f"Simulated stock for {stock.stock_code}: {stock.available} sets "
+              f"(revision {stock.revision}) in {database}.")
+        return 0
     if args.open is not None or args.list:
         if args.orders is not None or args.available is not None or args.promise:
             raise ValueError("open or list saved decisions without new order or stock inputs")
@@ -67,44 +130,25 @@ def run(args: argparse.Namespace) -> int:
             saved = open_decision(database, args.open)
             print(f"Decision {saved.name!r} | approved {saved.approved_utc.isoformat()}")
             print("Historical snapshot. Check current stock before using this plan.")
+            if saved.stock_revision is not None:
+                print(f"Simulated stock revision {saved.stock_revision} at approval")
             show_inputs(saved.orders, saved.available, saved.commitments)
             show_plan("Approved allocation", saved.plan, detail=True)
         return 0
 
-    if args.orders is None or args.available is None:
-        raise ValueError("planning requires an orders CSV and --available")
-    if args.save is not None:
-        check_destination(database, args.save)
-    elif args.database is not None:
-        raise ValueError("use --database with --save, --open or --list")
-    rows = read_orders(args.orders)
-    result = compare(rows, args.available, args.promise)
-    show_inputs(rows, args.available, result.commitments)
-    if result.protected is None:
-        print(f"REVIEW REQUIRED | extra sets needed to keep all promises: {result.shortfall}")
-        print("No plan recommended. Review the stock or commitments before proceeding.")
-    elif args.save is None:
-        title = "Keeps all promises" if result.commitments else "Most whole orders"
-        show_plan(title, result.protected)
-
-    show_plan("Comparison only: oldest first", result.oldest_first)
-    if result.commitments:
-        show_plan("Comparison only: most orders ignoring promises", result.most_orders)
-    if result.protected is None:
-        return 1
-    if args.save is not None:
-        return review(result, database, args.save)
-    return 0
+    return plan_orders(args, database)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m recovery", description=__doc__,
                                      allow_abbrev=False)
     parser.add_argument("orders", type=Path, nargs="?", help="CSV with invoice, issued, stock_code, sets")
-    parser.add_argument("--available", type=int, help="sets on hand")
+    parser.add_argument("--available", type=int, help="sets on hand (default: stored local count)")
     parser.add_argument("--promise", action="append", default=[], metavar="INVOICE",
                         help="protect this invoice (repeat for each promise)")
     action = parser.add_mutually_exclusive_group()
+    action.add_argument("--set-stock", metavar="CODE",
+                        help="set this product's simulated count to --available")
     action.add_argument("--save", metavar="NAME", help="review and approve a new decision")
     action.add_argument("--open", metavar="NAME", help="reopen a saved decision")
     action.add_argument("--list", action="store_true", help="list saved decisions")

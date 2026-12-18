@@ -125,11 +125,41 @@ class DecisionCommandTests(unittest.TestCase):
         self.assertNotIn("Type APPROVE", result.stdout)
         self.assertFalse(self.db.exists())
 
+    def test_local_count_is_used_across_processes_and_preserved_in_history(self):
+        count = self.command("--set-stock", "22468", "--available", "6")
+        self.assertEqual(count.returncode, 0, count.stderr)
+        self.assertIn("6 sets (revision 1)", count.stdout)
+        before = self.db.read_bytes()
+        plan = self.command(self.csv, "--promise", "536398")
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        self.assertIn("Ship 536398, 536488, 536557", plan.stdout)
+        self.assertEqual(self.db.read_bytes(), before)
+        saved = self.command(self.csv, "--promise", "536398", "--save", "morning",
+                             answer="APPROVE\n")
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        changed = self.command("--set-stock", "22468", "--available", "4")
+        self.assertEqual(changed.returncode, 0, changed.stderr)
+        opened = self.command("--open", "morning")
+        self.assertEqual(opened.returncode, 0, opened.stderr)
+        self.assertIn("Simulated stock revision 1 at approval", opened.stdout)
+        self.assertIn("sets available: 6", opened.stdout)
+
+    def test_explicit_count_cannot_override_local_stock_on_approval(self):
+        self.assertEqual(self.command("--set-stock", "22468", "--available", "4").returncode, 0)
+        result = self.command(self.csv, "--available", "6", "--save", "test", answer="APPROVE\n")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("local count for '22468' is 4", result.stderr)
+        self.assertNotIn("Type APPROVE", result.stdout)
+        self.assertNotIn("test", self.command("--list").stdout)
+
     def test_read_only_modes_and_argument_errors_never_create_a_database(self):
         self.assertIn("No decisions saved", self.command("--list").stdout)
         for args in (
             ("--open", "unknown"), ("--open", "test", "--available", "4"),
             ("--list", "--save", "test"), ("--list", self.csv), ("--list", "--promise", "A"),
+            ("--set-stock", "X"), ("--set-stock", "X", "--available", "-1"),
+            ("--set-stock", "X", "--available", "1", "--promise", "A"),
+            (self.csv, "--set-stock", "X", "--available", "1"), (self.csv,),
             (self.csv, "--available", "6", "--save", " "), (self.csv, "--available", "6"),
         ):
             with self.subTest(args=args):

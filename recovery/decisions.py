@@ -1,12 +1,28 @@
-"""Local records of reviewed plans. No stock or customer records are changed."""
+"""Local simulated stock and historical records of reviewed plans."""
 
 import sqlite3
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .planner import Comparison, Order, Plan, describe_plan, validate_orders
+from .planner import Comparison, Order, Plan, describe_plan, is_identifier, validate_orders
+
+
+@dataclass(frozen=True)
+class Stock:
+    stock_code: str
+    available: int
+    revision: int
+
+
+class StockChanged(ValueError):
+    """The reviewed count has been superseded. No decision was written."""
+
+    def __init__(self, current: Stock):
+        super().__init__(f"stock changed for {current.stock_code}. Review the new count")
+        self.current = current
 
 
 @dataclass(frozen=True)
@@ -17,25 +33,35 @@ class Decision:
     available: int
     commitments: tuple[Order, ...]
     plan: Plan
+    stock_revision: int | None = None
 
 
 def _validate_name(name: str) -> None:
-    if not name or not name.isprintable() or name != name.strip():
+    if not is_identifier(name):
         raise ValueError("use a nonempty decision name without surrounding spaces")
 
 
-def _check_schema(db: sqlite3.Connection) -> None:
+def _validate_path(path: Path) -> None:
+    if str(path) == ":memory:" or (path.exists() and not path.is_file()):
+        raise ValueError("choose a persistent database file")
+
+
+def _check_schema(db: sqlite3.Connection) -> int:
     version = db.execute("PRAGMA user_version").fetchone()[0]
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if version != 1 or not {"decisions", "allocations"} <= tables:
+    # Check the decision columns before allowing a stock update to upgrade an old file.
+    headers = {r[1] for r in db.execute("PRAGMA table_info(decisions)")}
+    items = {r[1] for r in db.execute("PRAGMA table_info(allocations)")}
+    if (version not in (1, 2) or not {"decisions", "allocations"} <= tables
+            or not {"name", "approved_utc", "stock_code", "available", "remaining", "order_count"} <= headers
+            or not {"decision", "invoice", "issued", "sets", "promised", "ship"} <= items
+            or ("stock_revision" in headers) != (version == 2)
+            or ("stock" in tables) != (version == 2)):
         raise ValueError("unrecognized or unsupported decision database")
+    return version
 
 
-def _initialize(db: sqlite3.Connection) -> None:
-    if (db.execute("PRAGMA user_version").fetchone()[0] != 0
-            or db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()):
-        _check_schema(db)
-        return
+def _create_decisions(db: sqlite3.Connection) -> None:
     db.execute("""
         CREATE TABLE decisions (
             name TEXT PRIMARY KEY NOT NULL,
@@ -58,7 +84,71 @@ def _initialize(db: sqlite3.Connection) -> None:
             PRIMARY KEY (decision, invoice)
         )
     """)
-    db.execute("PRAGMA user_version = 1")
+
+
+@contextmanager
+def _write(path: Path) -> Iterator[sqlite3.Connection]:
+    """Serialize stock updates and approval checks. Upgrade old files on write only."""
+    _validate_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path.resolve())) as db, db:
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("BEGIN IMMEDIATE")
+        if (db.execute("PRAGMA user_version").fetchone()[0] == 0
+                and not db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()):
+            _create_decisions(db)
+            version = 1
+        else:
+            version = _check_schema(db)
+        if version == 1:
+            db.execute("ALTER TABLE decisions ADD COLUMN stock_revision INTEGER")
+            db.execute("""
+                CREATE TABLE stock (
+                    stock_code TEXT PRIMARY KEY NOT NULL,
+                    available INTEGER NOT NULL CHECK (available >= 0),
+                    revision INTEGER NOT NULL CHECK (revision > 0)
+                )
+            """)
+            db.execute("PRAGMA user_version = 2")
+        yield db
+
+
+def _stock(db: sqlite3.Connection, code: str) -> Stock | None:
+    row = db.execute("SELECT available, revision FROM stock WHERE stock_code = ?", (code,)).fetchone()
+    if row is None:
+        return None
+    available, revision = row
+    if type(available) is not int or available < 0 or type(revision) is not int or revision < 1:
+        raise ValueError("invalid simulated stock record")
+    return Stock(code, available, revision)
+
+
+def read_stock(path: Path, code: str) -> Stock | None:
+    """Return the product's latest local count without creating a database."""
+    if not path.exists() or not path.stat().st_size:
+        return None
+    with closing(_read_only(path)) as db:
+        db.execute("BEGIN")
+        return _stock(db, code) if _check_schema(db) == 2 else None
+
+
+def set_stock(path: Path, code: str, available: int) -> Stock:
+    """Set an absolute simulated count. Repeating the same count is a no-op."""
+    if not is_identifier(code):
+        raise ValueError("use a nonempty stock code without surrounding spaces")
+    if type(available) is not int or available < 0:
+        raise ValueError("available stock must be a nonnegative integer")
+    with _write(path) as db:
+        previous = _stock(db, code)
+        if previous is not None and previous.available == available:
+            return previous
+        revision = 1 if previous is None else previous.revision + 1
+        db.execute("""
+            INSERT INTO stock (stock_code, available, revision) VALUES (?, ?, ?)
+            ON CONFLICT(stock_code) DO UPDATE SET
+                available = excluded.available, revision = excluded.revision
+        """, (code, available, revision))
+        return Stock(code, available, revision)
 
 
 def _check_unused(db: sqlite3.Connection, name: str) -> None:
@@ -66,24 +156,21 @@ def _check_unused(db: sqlite3.Connection, name: str) -> None:
         raise ValueError(f"decision {name!r} already exists. Choose a new name")
 
 
-def _validate_destination(path: Path, name: str) -> None:
-    _validate_name(name)
-    if str(path) == ":memory:" or (path.exists() and not path.is_file()):
-        raise ValueError("choose a persistent database file")
-
-
 def check_destination(path: Path, name: str) -> None:
     """Catch name collisions before requesting approval, without creating files."""
-    _validate_destination(path, name)
+    _validate_name(name)
+    _validate_path(path)
     if path.exists() and path.stat().st_size:
         with closing(_read_only(path)) as db:
             _check_schema(db)
             _check_unused(db, name)
 
 
-def save_decision(path: Path, name: str, result: Comparison) -> None:
-    """Persist only the reviewed recommendation in a single transaction."""
-    _validate_destination(path, name)
+def save_decision(
+    path: Path, name: str, result: Comparison, *, stock: Stock | None = None
+) -> None:
+    """Check the reviewed stock and persist the recommendation in one transaction."""
+    _validate_name(name)
     plan = result.protected
     if plan is None or plan.missed_promises:
         raise ValueError("resolve all promises before saving a decision")
@@ -96,19 +183,23 @@ def save_decision(path: Path, name: str, result: Comparison) -> None:
             or any(wait.short_by <= 0 for wait in plan.waiting)):
         raise ValueError("invalid shipment selection")
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path.resolve())) as db, db:
-        db.execute("PRAGMA foreign_keys = ON")
-        db.execute("BEGIN IMMEDIATE")
-        _initialize(db)
-        # Another process may have used this name while the operator reviewed it.
+    code = rows[0].stock_code
+    if stock is not None and (stock.stock_code != code or stock.available != available):
+        raise ValueError("reviewed stock does not match the plan")
+    with _write(path) as db:
         _check_unused(db, name)
+        current = _stock(db, code)
+        if current != stock:
+            if current is None:
+                raise ValueError("simulated stock is missing. Check the decision database")
+            raise StockChanged(current)
+        # No other writer can change the verified count before this transaction commits.
         db.execute(
             """INSERT INTO decisions
-               (name, approved_utc, stock_code, available, remaining, order_count)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (name, datetime.now(timezone.utc).isoformat(), rows[0].stock_code,
-             available, plan.remaining, len(rows)),
+               (name, approved_utc, stock_code, available, remaining, order_count, stock_revision)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (name, datetime.now(timezone.utc).isoformat(), code,
+             available, plan.remaining, len(rows), stock.revision if stock else None),
         )
         db.executemany(
             """INSERT INTO allocations (decision, invoice, issued, sets, promised, ship)
@@ -139,20 +230,22 @@ def open_decision(path: Path, name: str) -> Decision:
     _validate_name(name)
     with closing(_read_only(path)) as db:
         db.execute("BEGIN")
-        _check_schema(db)
-        header = db.execute("""
-            SELECT approved_utc, stock_code, available, remaining, order_count
+        version = _check_schema(db)
+        revision_column = "stock_revision" if version == 2 else "NULL"
+        header = db.execute(f"""
+            SELECT approved_utc, stock_code, available, remaining, order_count, {revision_column}
             FROM decisions WHERE name = ?
         """, (name,)).fetchone()
         if header is None:
             raise ValueError(f"unknown decision {name!r}")
-        approved, code, available, remaining, count = header
+        approved, code, available, remaining, count, revision = header
         items = db.execute("""
             SELECT invoice, issued, sets, promised, ship FROM allocations
             WHERE decision = ? ORDER BY issued, invoice
         """, (name,)).fetchall()
 
     if (not isinstance(approved, str) or not approved.endswith("+00:00")
+            or (revision is not None and (type(revision) is not int or revision < 1))
             or not all(type(n) is int and n >= 0 for n in (available, remaining, count))
             or len(items) != count):
         raise ValueError("incomplete or invalid decision record")
@@ -173,4 +266,5 @@ def open_decision(path: Path, name: str) -> Decision:
             or plan.missed_promises or any(w.short_by <= 0 for w in plan.waiting)):
         raise ValueError("inconsistent decision record. Check the original database")
     commitments = tuple(row for row in rows if row.invoice in required)
-    return Decision(name, datetime.fromisoformat(approved), tuple(rows), available, commitments, plan)
+    return Decision(name, datetime.fromisoformat(approved), tuple(rows), available, commitments,
+                    plan, revision)
