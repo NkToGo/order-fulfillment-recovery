@@ -73,7 +73,27 @@ an alternate path, increase stock or remove a promise through a tool call.
 The host should supply only messages appropriate for the reader because
 `inspect_update` exposes the full text.
 
-This command uses a deterministic rule for one confirmation format.
-It runs offline without a model. The [tests](../tests/test_investigation.py)
-exercise the tool contract and the rule. A live local agent comparison
-remains on the [roadmap](roadmap.md).
+## Optional local agent
+
+The default command runs the deterministic rule offline. To use the
+agent, start a trusted local llama-server with a compatible instruction
+model and JSON schema support. For example, with the model file on disk,
+run this in a separate terminal.
+
+```sh
+llama-server -m /path/to/model.gguf --alias recovery-local --host 127.0.0.1 --port 18769 --offline --no-ui --no-agent --no-slots --no-mmproj -c 8192 -np 1
+```
+
+Add `--local-agent 18769` to the investigation command. Use `--json` to
+see the proposed actions alongside the checked report. This opt-in mode
+sends the supplier text, stock information and promised invoice details
+to the server on this computer. Use only inputs suitable for that server
+and its logs. Stop the example server with Ctrl+C when finished.
+
+The model chooses which source to inspect next and whether to request
+a plan or ask for human review. The host requires all three reads,
+checks the cited quantity and date against the same confirmation format
+as the rule, and calculates the shipment list. A failed call ends the
+investigation with a review result. The agent has no approval or write
+action. See the [comparison protocol](../evaluation/protocol.md) for
+the cases, limits and scoring criteria.

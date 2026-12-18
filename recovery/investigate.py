@@ -6,11 +6,15 @@ import json
 from datetime import date
 from pathlib import Path
 
+from .agent import LocalModel, run_agent
 from .investigation import Investigation, investigate
 from .orders import read_orders
 
 
 def show_report(report: dict) -> None:
+    if "error" in report:
+        print(f"REVIEW REQUIRED | {report['reason']} ({report['error']})")
+        return
     print(f"Product {report['stock_code']} | dispatch {report['dispatch']} | "
           f"sets requested: {report['demand']} | on hand: {report['on_hand']}")
     promised = ", ".join(f"{p['invoice']} ({p['sets']})" for p in report["promises"])
@@ -52,6 +56,8 @@ def main() -> int:
     parser.add_argument("--promise", action="append", default=[], metavar="INVOICE",
                         help="repeat for every promised order")
     parser.add_argument("--json", action="store_true", help="print a structured report")
+    parser.add_argument("--local-agent", type=int, metavar="PORT",
+                        help="use a trusted local model on 127.0.0.1 instead of the rule")
     args = parser.parse_args()
     try:
         dispatch = date.fromisoformat(args.dispatch)
@@ -61,7 +67,11 @@ def main() -> int:
             orders=tuple(read_orders(args.orders)), on_hand=args.on_hand, dispatch=dispatch,
             promises=tuple(args.promise), update=args.update.read_text(encoding="utf-8-sig"),
         )
-        report = investigate(case)
+        if args.local_agent is None:
+            report = investigate(case)
+        else:
+            run = run_agent(case, LocalModel(args.local_agent))
+            report = {**run.report, "actions": run.actions}
     except (OSError, ValueError, csv.Error) as exc:
         parser.error(str(exc))
     if args.json:

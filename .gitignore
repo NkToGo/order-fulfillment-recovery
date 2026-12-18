@@ -16,6 +16,9 @@
 *.db-shm
 *.log
 *.gguf
+measurements.jsonl
+actions.jsonl
+!evaluation/actions.jsonl
 /data/
 /imports/
 /exports/

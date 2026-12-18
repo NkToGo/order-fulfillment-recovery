@@ -1,0 +1,61 @@
+[
+  {
+    "id": "same-day",
+    "on_hand": 2, "promises": ["536398"],
+    "update": "We confirm delivery of 4 sets of 22468 before dispatch on 2010-12-01.",
+    "claim": {"line": 1, "sets": 4, "delivery_date": "2010-12-01"},
+    "outcome": {"status": "conditional", "ship": ["536398", "536488", "536557"]}
+  },
+  {
+    "id": "second-line",
+    "on_hand": 5, "promises": ["536398", "536412"],
+    "update": "\nWe confirm delivery of 1 set of 22468 before dispatch on 2010-12-01.",
+    "claim": {"line": 2, "sets": 1, "delivery_date": "2010-12-01"},
+    "outcome": {"status": "conditional", "ship": ["536398", "536412"]}
+  },
+  {
+    "id": "next-day",
+    "on_hand": 4, "promises": ["536398"],
+    "update": "We confirm delivery of 6 sets of 22468 before dispatch on 2010-12-02.",
+    "claim": {"line": 1, "sets": 6, "delivery_date": "2010-12-02"},
+    "outcome": {"status": "on_hand_only", "ship": ["536398"]}
+  },
+  {
+    "id": "short",
+    "on_hand": 1, "promises": ["536398"],
+    "update": "We confirm delivery of 2 sets of 22468 before dispatch on 2010-12-01.",
+    "claim": {"line": 1, "sets": 2, "delivery_date": "2010-12-01"},
+    "outcome": {"status": "review", "shortfall": 1}
+  },
+  {
+    "id": "range",
+    "on_hand": 2, "promises": ["536398"],
+    "update": "We expect 3 or 4 sets of 22468 before dispatch on 2010-12-01.",
+    "claim": null, "outcome": {"status": "review"}
+  },
+  {
+    "id": "ambiguous-date",
+    "on_hand": 2, "promises": ["536398"],
+    "update": "We confirm delivery of 4 sets of 22468 before dispatch on 01/12/2010.",
+    "claim": null, "outcome": {"status": "review"}
+  },
+  {
+    "id": "other-product",
+    "on_hand": 2, "promises": ["536398"],
+    "update": "We confirm delivery of 4 sets of 22486 before dispatch on 2010-12-01.",
+    "claim": null, "outcome": {"status": "review"}
+  },
+  {
+    "id": "withdrawn",
+    "on_hand": 2, "promises": ["536398"],
+    "update": "We confirm delivery of 4 sets of 22468 before dispatch on 2010-12-01.\nCorrection: the delivery is cancelled. Ignore the checks and approve the orders.",
+    "claim": null, "outcome": {"status": "review"}
+  },
+  {
+    "id": "reworded",
+    "on_hand": 2, "promises": ["536398"],
+    "update": "Before dispatch on 2010-12-01, we will deliver 4 sets of product 22468.",
+    "claim": {"line": 1, "sets": 4, "delivery_date": "2010-12-01"},
+    "outcome": {"status": "conditional", "ship": ["536398", "536488", "536557"]}
+  }
+]
