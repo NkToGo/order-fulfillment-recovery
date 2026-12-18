@@ -17,10 +17,13 @@ reproducible example.
 A coordinator can [approve and reopen a decision](decisions.md) locally.
 The record preserves the stock and choices shown at review time.
 
-Next, give a local AI agent read-only tools to inspect a supplier update, check
-stock and commitments, and request a plan. The planner owns the arithmetic.
-Compare the agent with simpler rules on the same inputs. Require evidence
-for interpreted quantities and dates, and ask for review when they are unclear.
+The [read-only investigation tools](investigation.md) inspect a supplier
+confirmation, check stock and promises, and request a conditional plan.
+A deterministic rule exercises these tools on a single delivery format.
+
+Next, connect a local AI agent and compare it with simpler rules on the same
+inputs. The planner owns the arithmetic. Require evidence for interpreted
+quantities and dates, and ask for review when they are unclear.
 
 **Acceptance.** Reproduce the three reference plans, detect an impossible
 promise and reopen an approved decision. Record an actual local agent trial,

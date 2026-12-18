@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from itertools import product
 
-from recovery.__main__ import read_orders
+from recovery.orders import read_orders
 from recovery.planner import Order, compare
 from scripts.verify_case import CASE
 

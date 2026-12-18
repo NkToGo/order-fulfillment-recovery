@@ -34,6 +34,10 @@ with the 11:49 and 12:50 customers.
   open orders and adds the available stock, dispatch promise and three
   example plans. The dataset does not establish a shortage or tell us how
   the retailer fulfilled these orders.
+- **Before receipt.** The [simulated supplier note](supplier.txt) explores
+  an earlier point in the same example. Two sets are on hand and four
+  more are expected. The [investigation](../../docs/investigation.md)
+  treats the six-set plan as conditional until receipt is verified.
 - **Verification.** The offline check compares the extract with its
   recorded SHA-256, applies the oldest-first rule and checks all 32 ways
   of selecting whole orders. It checks both maximum counts and the

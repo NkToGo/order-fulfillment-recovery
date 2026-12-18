@@ -34,6 +34,22 @@ cannot keep. The planner flags the shortage and withholds its recommendation.
 [inspect the five invoices and assumptions](cases/string-lights/README.md).
 The invoices come from a UK retailer. The shortage and promise are simulated.
 
+## What if four sets are still on the way?
+
+The same five orders now have only two sets on hand. A
+[simulated supplier update](cases/string-lights/supplier.txt) confirms
+four more before dispatch. Check how much of the promise depends on
+that delivery.
+
+```sh
+python -m recovery.investigate cases/string-lights/orders.csv --update cases/string-lights/supplier.txt --on-hand 2 --dispatch 2010-12-01 --promise 536398
+```
+
+The first customer needs four sets, so the retailer is **two sets short**
+until the delivery arrives. The report quotes the confirmation and shows
+the three orders that could ship if all four sets arrive in time.
+[See which updates need review](docs/investigation.md).
+
 ## Save and reopen a decision
 
 Review the recommendation and type `APPROVE` at the prompt to save it
