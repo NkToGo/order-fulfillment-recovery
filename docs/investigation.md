@@ -75,6 +75,10 @@ The host should supply only messages appropriate for the reader because
 
 ## Optional local agent
 
+**Experimental.** The model skipped a required check in every case of
+the [first recorded comparison](../evaluation/results.md). Use the default
+rule for the supported confirmation format.
+
 The default command runs the deterministic rule offline. To use the
 agent, start a trusted local llama-server with a compatible instruction
 model and JSON schema support. For example, with the model file on disk,

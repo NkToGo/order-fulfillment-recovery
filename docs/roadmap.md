@@ -21,9 +21,10 @@ The [read-only investigation tools](investigation.md) inspect a supplier
 confirmation, check stock and promises, and request a conditional plan.
 A deterministic rule exercises these tools on a single delivery format.
 
-Next, connect a local AI agent and compare it with simpler rules on the same
-inputs. The planner owns the arithmetic. Require evidence for interpreted
-quantities and dates, and ask for review when they are unclear.
+The [first local agent comparison](../evaluation/results.md) recorded
+nine incomplete investigations. The rule remains the default. Only the
+planner selects orders. Both paths require evidence for quantities and
+dates before a shipment proposal can be returned.
 
 **Acceptance.** Reproduce the three reference plans, detect an impossible
 promise and reopen an approved decision. Record an actual local agent trial,

@@ -50,6 +50,14 @@ until the delivery arrives. The report quotes the confirmation and shows
 the three orders that could ship if all four sets arrive in time.
 [See which updates need review](docs/investigation.md).
 
+## How did the local agent perform?
+
+The default rule produced the expected report on **8 of 9** simulated
+updates. An optional local model tried to finish all nine investigations
+before checking customer promises. The host stopped each attempt.
+[Inspect the results and replay the recorded actions](evaluation/results.md)
+without installing a model.
+
 ## Save and reopen a decision
 
 Review the recommendation and type `APPROVE` at the prompt to save it
@@ -75,8 +83,8 @@ using an earlier plan.
 
 Each run covers one scarce product, one warehouse and one dispatch day.
 An order ships in full or waits. Saving a decision makes no reservations
-and sends no updates. Optional AI investigation and stock rechecks are
-[planned](docs/roadmap.md).
+and sends no updates. The [local agent](docs/investigation.md#optional-local-agent)
+is experimental. Stock rechecks at approval are [planned](docs/roadmap.md).
 
 ## Verify the example
 
