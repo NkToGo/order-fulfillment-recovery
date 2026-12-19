@@ -143,8 +143,11 @@ def reserve(database: Path, name: str) -> int:
         return 1
 
 
-def run(args: argparse.Namespace) -> int:
+def run(args: argparse.Namespace, *, application: Path | None = None) -> int:
     database = args.database or Path("local/decisions.sqlite3")
+    uses_database = args.available is None or args.save is not None or args.set_stock is not None
+    if application is not None and uses_database and database.resolve().is_relative_to(application):
+        raise ValueError("use a working folder or --database outside the application folder")
     if args.set_stock is not None:
         if args.orders is not None or args.promise or args.available is None:
             raise ValueError("use --set-stock CODE with --available COUNT and no orders or promises")
@@ -178,9 +181,8 @@ def run(args: argparse.Namespace) -> int:
     return plan_orders(args, database)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="python -m recovery", description=__doc__,
-                                     allow_abbrev=False)
+def main(argv=None, *, prog="python -m recovery", application: Path | None = None) -> int:
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, allow_abbrev=False)
     parser.add_argument("orders", type=Path, nargs="?", help="CSV with invoice, issued, stock_code, sets")
     parser.add_argument("--available", type=int, help="sets on hand (default: stored local count)")
     parser.add_argument("--promise", action="append", default=[], metavar="INVOICE",
@@ -195,7 +197,7 @@ def main() -> int:
     action.add_argument("--list", action="store_true", help="list saved decisions")
     parser.add_argument("--database", type=Path, help="SQLite file (default: local/decisions.sqlite3)")
     try:
-        return run(parser.parse_args())
+        return run(parser.parse_args(argv), application=application)
     except (OSError, ValueError, csv.Error, sqlite3.Error, OverflowError) as exc:
         parser.error(str(exc))
 

@@ -10,8 +10,9 @@ options and see which customer promises each one keeps.
 
 ## Try the planner
 
-From the repository root, run this command with Python 3.10 or later.
-The planner runs offline using the Python standard library.
+With Python 3.10 or later, run the example from the repository root.
+The planner uses the standard library and runs offline. To use it away
+from the checkout, **[install a portable copy](docs/installation.md)**.
 
 ```sh
 python -m recovery cases/string-lights/orders.csv --available 6 --promise 536398

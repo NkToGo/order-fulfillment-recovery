@@ -57,9 +57,13 @@ claims and cases referred to a person.
 
 ## 3. Package and demonstrate the workflow
 
-Provide a local installation and an interactive walkthrough with several
-disruptions. Identify historical inputs, simulated events, recorded AI
-results and live behavior in each example.
+The [portable installation](installation.md) includes the planner, example
+inputs and recorded evidence. Coordinators can move the application and
+keep their decisions in a separate working folder.
+
+The interactive walkthrough will cover several disruptions. Each example
+will distinguish historical inputs, simulated events, recorded AI results
+and calculations performed during the walkthrough.
 
 **Acceptance.** Verify a fresh installation and the walkthrough at desktop
 and phone widths. Reopen a decision and reproduce the published examples

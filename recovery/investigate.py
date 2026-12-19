@@ -59,9 +59,8 @@ def show_report(report: dict) -> None:
     print(f"Orders that fit: {len(report['ship'])} | sets left: {report['remaining']}")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="python -m recovery.investigate",
-                                     description=__doc__, allow_abbrev=False)
+def main(argv=None, *, prog="python -m recovery.investigate") -> int:
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, allow_abbrev=False)
     parser.add_argument("orders", type=Path, help="single-product orders CSV")
     parser.add_argument("--update", type=Path, action="append", required=True,
                         help="local supplier text file for one delivery")
@@ -75,7 +74,7 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="print a structured report")
     parser.add_argument("--local-agent", type=int, metavar="PORT",
                         help="use a trusted local model on 127.0.0.1 instead of the rule")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if (args.receipts is None) != (args.cutoff is None):
             raise ValueError("use --receipts and --cutoff together")
