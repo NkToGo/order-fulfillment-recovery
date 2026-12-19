@@ -38,6 +38,11 @@ with the 11:49 and 12:50 customers.
   an earlier point in the same example. Two sets are on hand and four
   more are expected. The [investigation](../../docs/investigation.md)
   treats the six-set plan as conditional until receipt is verified.
+- **At dispatch.** The [simulated warehouse log](receipts.csv) splits
+  the four sets into two arrivals. Only two reach the warehouse by
+  the simulated 15:00 cutoff. A [conflicting update](supplier-conflict.txt)
+  illustrates when to request a check.
+  [Run both examples](../../docs/investigation.md#check-warehouse-receipts).
 - **Verification.** The offline check compares the extract with its
   recorded SHA-256, applies the oldest-first rule and checks all 32 ways
   of selecting whole orders. It checks both maximum counts and the

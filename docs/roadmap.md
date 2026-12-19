@@ -40,8 +40,10 @@ An explicit [reservation](decisions.md#reserve-simulated-stock) sets aside
 stock for the selected orders. Competing confirmations recheck the balance
 and revision. Retrying a successful reservation returns the original receipt.
 
-Next, exercise late and partial deliveries and conflicting messages.
-Only a human can authorize changes to the local simulation.
+The [receipt check](investigation.md#check-warehouse-receipts) counts
+partial arrivals through the dispatch cutoff and separates late sets
+from missing ones. Conflicting evidence requires review. Only a human
+can authorize changes to the local simulation.
 
 **Acceptance.** Check plans against exhaustive results on small cases.
 Test that stale or repeated approvals cannot oversell stock. Freeze separate

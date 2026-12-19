@@ -50,6 +50,20 @@ until the delivery arrives. The report quotes the confirmation and shows
 the three orders that could ship if all four sets arrive in time.
 [See which updates need review](docs/investigation.md).
 
+## What if only two sets arrive in time?
+
+The [simulated warehouse log](cases/string-lights/receipts.csv) records
+two sets at 14:50 and another two at 15:20. Check what can ship by 15:00.
+
+```sh
+python -m recovery.investigate cases/string-lights/orders.csv --update cases/string-lights/supplier.txt --on-hand 2 --dispatch 2010-12-01 --promise 536398 --receipts cases/string-lights/receipts.csv --cutoff 15:00
+```
+
+The two sets already on hand and the two received at 14:50 cover **only
+invoice 536398**. The late sets cannot help with this dispatch. Move the
+cutoff to `15:20` to see all three orders fit again.
+[Check duplicate receipts and conflicting updates](docs/investigation.md#check-warehouse-receipts).
+
 ## How did the local agent perform?
 
 The default rule produced the expected report on **8 of 9** simulated

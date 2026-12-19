@@ -9,6 +9,7 @@
 *.zip
 *.csv
 !cases/string-lights/orders.csv
+!cases/string-lights/receipts.csv
 *.sqlite*
 *.db
 *.db-journal

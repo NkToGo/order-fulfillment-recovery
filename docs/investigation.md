@@ -47,10 +47,80 @@ outside version control.
 | Promises still exceed planning stock | Report the missing sets and withhold the plan. |
 
 Add `--json` for a structured report. Exit status 0 returns a plan
-(`conditional` or `on_hand_only`), 1 requests review and 2 indicates
+(`conditional`, `on_hand_only` or `at_cutoff`), 1 requests review and 2 indicates
 invalid inputs. A review result has no shipment selection. For unsupported
 text, the report points to the relevant nonempty lines without reproducing
 the message.
+
+## Check warehouse receipts
+
+Use the [simulated receipt log](../cases/string-lights/receipts.csv) to
+check what actually arrived in the example. The supplier confirmed four
+sets. The warehouse recorded two at 14:50 and two more at 15:20.
+
+```sh
+python -m recovery.investigate cases/string-lights/orders.csv --update cases/string-lights/supplier.txt --on-hand 2 --dispatch 2010-12-01 --promise 536398 --receipts cases/string-lights/receipts.csv --cutoff 15:00
+```
+
+The report uses only the opening stock and receipts through the cutoff.
+The supplier's four confirmed sets never get added a second time. The
+receipt timestamps determine availability even if the delivery arrives
+on a different day from the supplier's estimate.
+
+| Cutoff | Received in time | Late | Available | Outcome |
+| --- | ---: | ---: | ---: | --- |
+| 14:45 | 0 | 4 | 2 | Two sets short of the promise. Review required. |
+| 15:00 | 2 | 2 | 4 | Only 536398 fits. |
+| 15:20 | 4 | 0 | 6 | 536398, 536488 and 536557 fit. |
+
+### Prepare the log
+
+Supply a UTF-8 CSV for one product and one confirmed delivery. Use the
+same warehouse clock for invoices, receipts and the cutoff. The cutoff
+includes the named minute on the dispatch day and must be at least as
+late as the last invoice. A header with no rows means nothing has arrived.
+
+| Column | Meaning |
+| --- | --- |
+| `receipt_id` | Stable, case-sensitive identifier for one arrival. Keep leading zeroes. |
+| `stock_code` | Product code from the orders and supplier confirmation. |
+| `received_at` | Local receipt time in `YYYY-MM-DDTHH:MM` format. |
+| `sets` | Positive whole sets in this arrival, excluding earlier arrivals. |
+
+Keep the same `--on-hand` count throughout a comparison. It must exclude
+all receipts in the log and any stock reserved elsewhere. If the count
+already includes the arrivals, use the [planner](planner.md) directly.
+The report cannot detect an incorrect opening balance.
+
+Repeat `--receipts` to combine exports for the same delivery. Identical
+rows with the same ID count once. Distinct IDs count separately even
+when the quantity and time match. A reused ID with different details,
+a different product or a total above the confirmation requires review.
+Keep unrelated deliveries in separate runs.
+
+The JSON report lists the receipts and marks each one as counted or
+excluded. `received_late` covers sets logged after the cutoff.
+`unreceived` covers confirmed sets missing from the entire log. For
+example, if the log contains only the 14:50 receipt, two sets are
+unreceived and none are late. Neither category can cover a promise.
+
+### Check conflicting updates
+
+Try a [simulated disagreement](../cases/string-lights/supplier-conflict.txt)
+about both quantity and date.
+
+```sh
+python -m recovery.investigate cases/string-lights/orders.csv --update cases/string-lights/supplier-conflict.txt --on-hand 2 --dispatch 2010-12-01 --promise 536398 --receipts cases/string-lights/receipts.csv --cutoff 15:00
+```
+
+The report flags lines 1 and 2 and withholds the plan. Supplying multiple
+`--update` files also requests review. Confirm which statement applies
+before rerunning with one update.
+
+Receipt checks run offline with deterministic rules. They cannot be combined
+with `--local-agent`. Each run reads a fresh snapshot and leaves saved
+stock and reservations unchanged. Before [recording a decision](decisions.md),
+verify the current free count and outstanding orders.
 
 ## Read-only tools
 

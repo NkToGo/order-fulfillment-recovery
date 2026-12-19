@@ -18,13 +18,18 @@ def _review(reason: str) -> dict:
     return {"status": "review", "reason": reason}
 
 
-def _confirmation(lines: list[dict], code: str) -> dict:
+def parse_confirmation(lines: list[dict], code: str) -> dict:
+    """Require one unambiguous supplier commitment for the product."""
     notices = [line for line in lines if line["text"].strip()]
     references = [line["line"] for line in notices]
 
     def unclear(reason: str) -> dict:
         return {**_review(reason), "review_lines": references}
 
+    if len(notices) > 1:
+        matches = [_CONFIRMATION.fullmatch(line["text"].strip()) for line in notices]
+        if all(matches) and len({match.groups() for match in matches}) > 1:
+            return unclear("Supplier confirmations disagree. Verify the product, quantity and date.")
     if len(notices) != 1:
         return unclear("Check the supplier update. Expected one delivery confirmation.")
     source = notices[0]
@@ -99,7 +104,7 @@ class Investigation:
 
     def _request_plan(self, claim: dict) -> dict:
         lines = self.call("inspect_update", {})["lines"]
-        verified = _confirmation(lines, self.orders[0].stock_code)
+        verified = parse_confirmation(lines, self.orders[0].stock_code)
         if "reason" in verified:
             return verified
         if (type(claim["line"]) is not int or type(claim["sets"]) is not int
@@ -114,22 +119,28 @@ class Investigation:
 
         incoming = verified["sets"] if delivery == self.dispatch else 0
         available = self.on_hand + incoming
-        result = compare(self.orders, available, self.promises)
-        basis = {"evidence": evidence, "expected_by_dispatch": incoming, "planning_sets": available}
-        plan = result.protected
-        if plan is None:
-            return {**basis, **_review("Stock cannot cover all dispatch promises."),
-                    "shortfall": result.shortfall}
-        return {
-            **basis,
-            "status": "conditional" if incoming else "on_hand_only",
-            "ship": [{"invoice": row.invoice, "sets": row.sets} for row in plan.ship],
-            "waiting": [
-                {"invoice": wait.order.invoice, "sets": wait.order.sets, "short_by": wait.short_by}
-                for wait in plan.waiting
-            ],
-            "remaining": plan.remaining,
-        }
+        status = "conditional" if incoming else "on_hand_only"
+        return {"evidence": evidence, "expected_by_dispatch": incoming,
+                **shipment_report(self, available, status)}
+
+
+def shipment_report(case: Investigation, available: int, status: str) -> dict:
+    """Apply the same whole-order and promise rules to a verified stock basis."""
+    result = compare(case.orders, available, case.promises)
+    plan = result.protected
+    if plan is None:
+        return {"planning_sets": available, **_review("Stock cannot cover all dispatch promises."),
+                "shortfall": result.shortfall}
+    return {
+        "planning_sets": available,
+        "status": status,
+        "ship": [{"invoice": row.invoice, "sets": row.sets} for row in plan.ship],
+        "waiting": [
+            {"invoice": wait.order.invoice, "sets": wait.order.sets, "short_by": wait.short_by}
+            for wait in plan.waiting
+        ],
+        "remaining": plan.remaining,
+    }
 
 
 def investigate(case: Investigation) -> dict:
@@ -137,6 +148,6 @@ def investigate(case: Investigation) -> dict:
     update = case.call("inspect_update", {})
     stock = case.call("check_stock", {})
     commitments = case.call("check_commitments", {})
-    claim = _confirmation(update["lines"], stock["stock_code"])
+    claim = parse_confirmation(update["lines"], stock["stock_code"])
     result = claim if "reason" in claim else case.call("request_plan", claim)
     return {**stock, **commitments, **result}
