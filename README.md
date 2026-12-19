@@ -64,6 +64,15 @@ invoice 536398**. The late sets cannot help with this dispatch. Move the
 cutoff to `15:20` to see all three orders fit again.
 [Check duplicate receipts and conflicting updates](docs/investigation.md#check-warehouse-receipts).
 
+## How well did the planner handle new cases?
+
+The offline rule produced the expected report in **16 of 18 simulated
+cases**. It flagged all eight cases that needed review and sent two clear
+messages for unnecessary checks. Across the eight plans it returned, the
+planner covered 24 orders and all 11 promises. Oldest first covered 18
+orders and five promises with the same stock.
+[Inspect the cases, both misses and the scoring rules](evaluation/holdout/results.md).
+
 ## How did the local agent perform?
 
 The default rule produced the expected report on **8 of 9** simulated

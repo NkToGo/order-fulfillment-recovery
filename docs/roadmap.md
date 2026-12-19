@@ -45,6 +45,10 @@ partial arrivals through the dispatch cutoff and separates late sets
 from missing ones. Conflicting evidence requires review. Only a human
 can authorize changes to the local simulation.
 
+The [dispatch evaluation](../evaluation/holdout/results.md) recorded
+all 18 cases against targets fixed before execution. Sixteen reports
+matched. Two clear messages led to unnecessary review.
+
 **Acceptance.** Check plans against exhaustive results on small cases.
 Test that stale or repeated approvals cannot oversell stock. Freeze separate
 unseen cases and expected outcomes before evaluation. Report kept and
