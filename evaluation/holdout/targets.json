@@ -1,0 +1,63 @@
+{
+  "paired-promises": {
+    "claim": [1, 5, "2026-03-31"], "stock": 7, "status": "conditional", "ship": ["A2", "A3", "A5", "A6"]
+  },
+  "simultaneous-orders": {
+    "claim": [3, 4, "2026-05-04"], "stock": 8, "status": "conditional", "ship": ["011", "012", "013"]
+  },
+  "tomorrow-only": {
+    "claim": [1, 12, "2026-08-21"], "stock": 5, "status": "on_hand_only", "ship": ["R", "T", "U"]
+  },
+  "combined-shortage": {
+    "claim": [1, 4, "2026-03-31"], "stock": 5, "status": "review", "shortfall": 2
+  },
+  "prior-day": {
+    "claim": [1, 3, "2026-05-03"], "status": "review", "check": "already in stock"
+  },
+  "direct-assurance": {
+    "claim": [1, 6, "2026-08-20"], "stock": 8, "status": "conditional", "ship": ["Q", "R", "S"]
+  },
+  "minute-boundary": {
+    "claim": [1, 6, "2026-03-31"], "stock": 7, "status": "at_cutoff", "ship": ["A1", "A5"],
+    "arrivals": [4, 2, 0, 0]
+  },
+  "overnight-repeat": {
+    "claim": [1, 6, "2026-05-04"], "stock": 6, "status": "at_cutoff", "ship": ["012", "013", "014"],
+    "arrivals": [3, 2, 1, 1]
+  },
+  "ahead-of-estimate": {
+    "claim": [1, 7, "2026-08-21"], "stock": 7, "status": "at_cutoff", "ship": ["R", "S", "T"],
+    "arrivals": [5, 0, 2, 0]
+  },
+  "empty-dock": {
+    "claim": [1, 9, "2026-03-31"], "stock": 4, "status": "at_cutoff", "ship": ["A3", "A5", "A6"],
+    "arrivals": [0, 0, 9, 0]
+  },
+  "distinct-pallets": {
+    "claim": [1, 6, "2026-05-04"], "stock": 10, "status": "at_cutoff", "ship": ["010", "012", "013"],
+    "arrivals": [6, 0, 0, 0]
+  },
+  "late-balance": {
+    "claim": [1, 8, "2026-08-20"], "stock": 5, "status": "review", "shortfall": 3,
+    "arrivals": [3, 2, 3, 0]
+  },
+  "amended-receipt": {
+    "claim": [1, 4, "2026-08-20"], "status": "review", "check": "Conflicting entries"
+  },
+  "unexplained-excess": {
+    "claim": [1, 4, "2026-05-04"], "status": "review", "check": "above the confirmed"
+  },
+  "competing-dates": {
+    "claim": null, "status": "review", "lines": [1, 3], "check": "disagree"
+  },
+  "lost-zeroes": {
+    "claim": null, "status": "review", "lines": [1], "check": "differs"
+  },
+  "inspection-pending": {
+    "claim": null, "status": "review", "lines": [1], "check": "Verify"
+  },
+  "dispatch-notice": {
+    "claim": [1, 8, "2026-03-31"], "stock": 6, "status": "at_cutoff", "ship": ["A3", "A4", "A5", "A6"],
+    "arrivals": [4, 0, 4, 0]
+  }
+}

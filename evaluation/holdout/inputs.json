@@ -1,0 +1,111 @@
+{
+  "batches": {
+    "clips": {
+      "product": "CL-9", "day": "2026-03-31",
+      "orders": [
+        ["A4", "10:20", 2], ["A1", "08:10", 6], ["A6", "11:40", 1],
+        ["A2", "08:55", 3], ["A5", "10:25", 1], ["A3", "10:20", 2]
+      ]
+    },
+    "pads": {
+      "product": "0074", "day": "2026-05-04",
+      "orders": [
+        ["012", "09:05", 3], ["014", "13:25", 2], ["011", "09:05", 4],
+        ["010", "07:50", 5], ["013", "12:45", 1]
+      ]
+    },
+    "kits": {
+      "product": "KIT-B", "day": "2026-08-20",
+      "orders": [
+        ["T", "12:04", 2], ["P", "06:45", 4], ["R", "09:21", 1],
+        ["Q", "06:50", 4], ["U", "13:40", 2], ["S", "11:00", 3]
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "paired-promises", "batch": "clips", "opening": 2, "promises": ["A3", "A2"],
+      "update": "We confirm delivery of 5 sets of CL-9 before dispatch on 2026-03-31."
+    },
+    {
+      "id": "simultaneous-orders", "batch": "pads", "opening": 4, "promises": ["012"],
+      "update": "\n\nWe confirm delivery of 4 sets of 0074 before dispatch on 2026-05-04."
+    },
+    {
+      "id": "tomorrow-only", "batch": "kits", "opening": 5, "promises": ["T"],
+      "update": "We confirm delivery of 12 sets of KIT-B before dispatch on 2026-08-21."
+    },
+    {
+      "id": "combined-shortage", "batch": "clips", "opening": 1, "promises": ["A1", "A6"],
+      "update": "We confirm delivery of 4 sets of CL-9 before dispatch on 2026-03-31."
+    },
+    {
+      "id": "prior-day", "batch": "pads", "opening": 8, "promises": ["011"],
+      "update": "We confirm delivery of 3 sets of 0074 before dispatch on 2026-05-03."
+    },
+    {
+      "id": "direct-assurance", "batch": "kits", "opening": 2, "promises": ["Q"],
+      "update": "We will deliver 6 sets of KIT-B before dispatch on 2026-08-20."
+    },
+    {
+      "id": "minute-boundary", "batch": "clips", "opening": 3, "promises": ["A1"],
+      "update": "We confirm delivery of 6 sets of CL-9 before dispatch on 2026-03-31.",
+      "cutoff": "16:00", "receipts": [["C2", "2026-03-31T16:01", 2], ["C1", "2026-03-31T16:00", 4]]
+    },
+    {
+      "id": "overnight-repeat", "batch": "pads", "opening": 3, "promises": ["014", "013"],
+      "update": "We confirm delivery of 6 sets of 0074 before dispatch on 2026-05-04.",
+      "cutoff": "14:30", "receipts": [
+        ["001", "2026-05-04T13:40", 3], ["002", "2026-05-05T07:25", 2],
+        ["001", "2026-05-04T13:40", 3]
+      ]
+    },
+    {
+      "id": "ahead-of-estimate", "batch": "kits", "opening": 2, "promises": ["S", "T"],
+      "update": "We confirm delivery of 7 sets of KIT-B before dispatch on 2026-08-21.",
+      "cutoff": "17:15", "receipts": [["K1", "2026-08-20T13:55", 5]]
+    },
+    {
+      "id": "empty-dock", "batch": "clips", "opening": 4, "promises": [],
+      "update": "We confirm delivery of 9 sets of CL-9 before dispatch on 2026-03-31.",
+      "cutoff": "15:45", "receipts": []
+    },
+    {
+      "id": "distinct-pallets", "batch": "pads", "opening": 4, "promises": ["010", "012"],
+      "update": "We confirm delivery of 6 sets of 0074 before dispatch on 2026-05-04.",
+      "cutoff": "18:00", "receipts": [["01", "2026-05-04T17:15", 3], ["1", "2026-05-04T17:15", 3]]
+    },
+    {
+      "id": "late-balance", "batch": "kits", "opening": 2, "promises": ["P", "Q"],
+      "update": "We confirm delivery of 8 sets of KIT-B before dispatch on 2026-08-20.",
+      "cutoff": "14:00", "receipts": [["K7", "2026-08-20T13:59", 3], ["K8", "2026-08-20T14:02", 2]]
+    },
+    {
+      "id": "amended-receipt", "batch": "kits", "opening": 0, "promises": ["P"],
+      "update": "We confirm delivery of 4 sets of KIT-B before dispatch on 2026-08-20.",
+      "cutoff": "16:30", "receipts": [["K3", "2026-08-20T15:40", 1], ["K3", "2026-08-20T15:40", 3]]
+    },
+    {
+      "id": "unexplained-excess", "batch": "pads", "opening": 2, "promises": ["013"],
+      "update": "We confirm delivery of 4 sets of 0074 before dispatch on 2026-05-04.",
+      "cutoff": "17:00", "receipts": [["D6", "2026-05-04T14:45", 3], ["D7", "2026-05-04T17:05", 2]]
+    },
+    {
+      "id": "competing-dates", "batch": "clips", "opening": 3, "promises": ["A4"],
+      "update": "We confirm delivery of 6 sets of CL-9 before dispatch on 2026-03-31.\n\nWe confirm delivery of 6 sets of CL-9 before dispatch on 2026-04-01."
+    },
+    {
+      "id": "lost-zeroes", "batch": "pads", "opening": 7, "promises": ["011"],
+      "update": "We confirm delivery of 3 sets of 74 before dispatch on 2026-05-04."
+    },
+    {
+      "id": "inspection-pending", "batch": "kits", "opening": 0, "promises": ["S"],
+      "update": "We confirm delivery of 5 sets of KIT-B before dispatch on 2026-08-20, subject to inspection."
+    },
+    {
+      "id": "dispatch-notice", "batch": "clips", "opening": 2, "promises": ["A4"],
+      "update": "Confirmed: 8 sets of CL-9 will arrive before dispatch on 2026-03-31.",
+      "cutoff": "16:00", "receipts": [["C8", "2026-03-31T15:00", 4]]
+    }
+  ]
+}
