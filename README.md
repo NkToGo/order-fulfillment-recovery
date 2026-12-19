@@ -90,11 +90,22 @@ the shortage and stops.
 using a shared local count. The planner can detect only changes recorded
 in the same simulation database.
 
+## What if two coordinators need the same stock?
+
+Saving a plan leaves stock available. To set aside the selected orders'
+sets, use `--reserve NAME` on a decision approved against a shared count
+and type `RESERVE`. The first reservation reduces the available count.
+The second coordinator must review the remaining stock. Repeating the
+successful request returns its receipt without taking more sets.
+
+[Try two competing reservations](docs/decisions.md#reserve-simulated-stock)
+in a separate local database.
+
 ## Scope
 
 Each run covers one scarce product, one warehouse and one dispatch day.
-An order ships in full or waits. Saving a decision makes no reservations
-and sends no updates. The [local agent](docs/investigation.md#optional-local-agent)
+An order ships in full or waits. All reservations are local simulations.
+No updates go to a store or customer. The [local agent](docs/investigation.md#optional-local-agent)
 is experimental. See the [release roadmap](docs/roadmap.md).
 
 ## Verify the example

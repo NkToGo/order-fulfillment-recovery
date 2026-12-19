@@ -54,9 +54,9 @@ and exits with status 1 without asking for another approval.
 
 ### Which count applies?
 
-- `--set-stock` replaces the simulated count for one product. Enter the
-  total available after the change. Recording four sets twice leaves
-  four sets available and the revision unchanged.
+- `--set-stock` replaces the simulated count for one product. Enter only
+  the sets still free after existing reservations. Repeating an unchanged
+  count leaves the revision unchanged.
 - Omit `--available` when planning to read the stored count for the CSV
   product. Use the same database in each terminal. With no count on file,
   supply `--available` for a manual snapshot or record a count first.
@@ -70,6 +70,69 @@ revision and writes the decision in one SQLite transaction. Recording the first
 count during manual review also requires a fresh approval. Other products
 do not affect the review. The planner cannot see unrecorded stock changes
 or changes in another database.
+
+## Reserve simulated stock
+
+Use one database for one warehouse and dispatch day. To try the example,
+start with a fresh `local/holds.sqlite3` and run the commands from the
+repository root. Each plan uses the same six sets. Type `APPROVE` at
+each prompt to record both proposals.
+
+```sh
+python -m recovery --set-stock 22468 --available 6 --database local/holds.sqlite3
+python -m recovery cases/string-lights/orders.csv --promise 536398 --save first --database local/holds.sqlite3
+python -m recovery cases/string-lights/orders.csv --promise 536398 --save second --database local/holds.sqlite3
+```
+
+In one terminal, review the first allocation and leave the prompt open.
+
+```sh
+python -m recovery --reserve first --database local/holds.sqlite3
+```
+
+In another terminal, open the second proposal.
+
+```sh
+python -m recovery --reserve second --database local/holds.sqlite3
+```
+
+Type `RESERVE` in the first terminal. The planner sets aside four sets
+for invoice 536398 and one each for 536488 and 536557. No sets remain.
+The two waiting invoices get no reservation. Now type `RESERVE` in the
+second terminal. The planner reports the changed count and refuses the
+second request. Both approved proposals remain available for inspection.
+
+### Recover a receipt
+
+If the terminal closes before you see the result, repeat the same
+reservation command with the **same database and decision name**.
+
+```sh
+python -m recovery --reserve first --database local/holds.sqlite3
+python -m recovery --open first --database local/holds.sqlite3
+```
+
+If the reservation succeeded, both commands show its original UTC time,
+quantity, remaining sets and stock revision. The balance on the receipt
+is historical. If the first attempt never committed, the planner checks
+the decision again and asks for confirmation if it is still eligible.
+Press Enter to cancel. A reservation changes the count and records its
+receipt in a single transaction. Both changes succeed or both roll back.
+
+### When to replan
+
+- Only a saved allocation with a recorded stock revision and at least one
+  shipping order can reserve sets. A manual snapshot stays historical.
+- The planner checks stock again after confirmation. A changed revision
+  requires a newly approved plan, even when the remaining sets would fit.
+  Use the current outstanding orders and a new decision name.
+- An invoice already reserved for this product blocks a second allocation
+  of that invoice, even under another name. Remove covered invoices from
+  the next order export. Waiting orders can be included again.
+- Reservations stay in this simulation. There is no release or dispatch
+  command. A recount replaces the free balance, so exclude reserved sets
+  and avoid replaying the initial stock setup. Start a separate database
+  for a new dispatch day.
 
 ## Reopen the original choices
 
@@ -95,24 +158,25 @@ Run them from the same directory or pass `--database /path/to/decisions.sqlite3`
 on each command. The first stock update or approval creates the database
 and any missing parent directories. Listing and opening use read-only
 access. Databases created before stock tracking remain readable. The first
-write upgrades the format to version 2 and preserves earlier decisions.
+write upgrades the format to version 3 and preserves earlier decisions
+and recorded stock. Opening a record or cancelling leaves the file unchanged.
 Use the updated planner in both terminals.
 
 The database contains decision names, UTC timestamps, product and invoice
 identifiers, local invoice times, quantities, stock balances, promises and
 allocation choices. It also keeps the latest simulated count per product
-and the stock revision used for each tracked approval. The planner discards
+and the stock revision used for each tracked approval. Reservation receipts
+are stored separately from the approved snapshots. The planner discards
 extra CSV columns and does not store the source file path. Keep operational
 databases outside version control, restrict file access and omit personal
 details from names and IDs.
 
-Approval records a local simulation. It does not authenticate a reviewer,
-check live availability, reserve stock or contact customers. Two decisions
-can still refer to the same sets.
+The planner does not authenticate a reviewer, check live availability or
+contact customers. Only the separate `RESERVE` confirmation deducts sets.
 
 | Exit status | Outcome |
 | ---: | --- |
 | 0 | The requested command succeeded. |
-| 1 | Commitments conflict. No decision was saved. |
+| 1 | Commitments conflict or the reservation requires review. No new decision or reservation was recorded. |
 | 2 | Invalid input, a duplicate or missing name, or a storage error. |
-| 3 | Approval was cancelled or input ended at the prompt. |
+| 3 | Approval or reservation was cancelled, or input ended at the prompt. |

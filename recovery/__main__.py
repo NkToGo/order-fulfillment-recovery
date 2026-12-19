@@ -1,4 +1,4 @@
-"""Compare whole-order shipping plans for one product. No stock is reserved."""
+"""Plan whole orders for one product and optionally reserve simulated stock."""
 
 import argparse
 import csv
@@ -7,8 +7,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .decisions import (
-    StockChanged, check_destination, list_decisions, open_decision, read_stock,
-    save_decision, set_stock,
+    Reservation, ReservationConflict, StockChanged, check_destination, decision_record,
+    list_decisions, read_stock, reserve_stock, save_decision, set_stock,
 )
 from .orders import read_orders
 from .planner import Comparison, Order, Plan, compare
@@ -108,6 +108,41 @@ def plan_orders(args: argparse.Namespace, database: Path) -> int:
         return 0
 
 
+def show_receipt(receipt: Reservation) -> None:
+    print(f"Reservation {receipt.decision!r} | recorded {receipt.reserved_utc.isoformat()}")
+    print(f"Sets reserved: {receipt.sets} | sets left at reservation: {receipt.remaining} | "
+          f"stock revision: {receipt.stock_revision}")
+
+
+def reserve(database: Path, name: str) -> int:
+    try:
+        saved, receipt = decision_record(database, name, for_reservation=True)
+        if receipt is not None:
+            print("Already reserved. No additional stock deducted.")
+            show_receipt(receipt)
+            return 0
+
+        print(f"Review reservation {name!r} in {database}.")
+        show_inputs(saved.orders, saved.available, saved.commitments)
+        show_plan("Approved allocation", saved.plan, detail=True)
+        quantity = saved.available - saved.plan.remaining
+        print(f"Reserving {quantity} sets will reduce simulated stock from "
+              f"{saved.available} to {saved.plan.remaining}.")
+        try:
+            answer = input("Type RESERVE to confirm, or press Enter to cancel: ")
+        except (EOFError, KeyboardInterrupt):
+            answer = ""
+        if answer != "RESERVE":
+            print("Reservation cancelled.")
+            return 3
+        show_receipt(reserve_stock(database, saved))
+        return 0
+    except ReservationConflict as conflict:
+        print(f"REVIEW REQUIRED | {conflict}")
+        print("No reservation made.")
+        return 1
+
+
 def run(args: argparse.Namespace) -> int:
     database = args.database or Path("local/decisions.sqlite3")
     if args.set_stock is not None:
@@ -117,9 +152,11 @@ def run(args: argparse.Namespace) -> int:
         print(f"Simulated stock for {stock.stock_code}: {stock.available} sets "
               f"(revision {stock.revision}) in {database}.")
         return 0
-    if args.open is not None or args.list:
+    if args.open is not None or args.list or args.reserve is not None:
         if args.orders is not None or args.available is not None or args.promise:
-            raise ValueError("open or list saved decisions without new order or stock inputs")
+            raise ValueError("use a saved decision without new order or stock inputs")
+        if args.reserve is not None:
+            return reserve(database, args.reserve)
         if args.list:
             if not database.exists():
                 print(f"No decisions saved in {database}.")
@@ -127,11 +164,13 @@ def run(args: argparse.Namespace) -> int:
             for name, approved, code in list_decisions(database):
                 print(f"{approved} | {code} | {name}")
         else:
-            saved = open_decision(database, args.open)
+            saved, receipt = decision_record(database, args.open)
             print(f"Decision {saved.name!r} | approved {saved.approved_utc.isoformat()}")
             print("Historical snapshot. Check current stock before using this plan.")
             if saved.stock_revision is not None:
                 print(f"Simulated stock revision {saved.stock_revision} at approval")
+            if receipt is not None:
+                show_receipt(receipt)
             show_inputs(saved.orders, saved.available, saved.commitments)
             show_plan("Approved allocation", saved.plan, detail=True)
         return 0
@@ -150,6 +189,8 @@ def main() -> int:
     action.add_argument("--set-stock", metavar="CODE",
                         help="set this product's simulated count to --available")
     action.add_argument("--save", metavar="NAME", help="review and approve a new decision")
+    action.add_argument("--reserve", metavar="NAME",
+                        help="confirm a simulated stock reservation for a saved decision")
     action.add_argument("--open", metavar="NAME", help="reopen a saved decision")
     action.add_argument("--list", action="store_true", help="list saved decisions")
     parser.add_argument("--database", type=Path, help="SQLite file (default: local/decisions.sqlite3)")

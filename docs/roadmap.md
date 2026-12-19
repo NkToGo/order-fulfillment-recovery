@@ -36,8 +36,11 @@ The planner [rechecks simulated stock at approval](decisions.md#change-stock-dur
 If the count changes during review, the coordinator must review the revised
 allocation. Recording a decision still leaves the sets available.
 
-Next, handle competing reservations and avoid duplicate reservations on
-retry. Exercise late and partial deliveries and conflicting messages.
+An explicit [reservation](decisions.md#reserve-simulated-stock) sets aside
+stock for the selected orders. Competing confirmations recheck the balance
+and revision. Retrying a successful reservation returns the original receipt.
+
+Next, exercise late and partial deliveries and conflicting messages.
 Only a human can authorize changes to the local simulation.
 
 **Acceptance.** Check plans against exhaustive results on small cases.
