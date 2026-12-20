@@ -9,6 +9,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    outputs:
+      pages_artifact: ${{ steps.upload.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -19,3 +21,33 @@ jobs:
         run: |
           node --version
           python3 -m unittest discover -s tests -v
+      - name: Stage only the verified walkthrough
+        run: |
+          mkdir _site
+          cp walkthrough.html _site/index.html
+      - name: Upload the walkthrough
+        id: upload
+        if: >-
+          github.repository == 'NkToGo/order-fulfillment-recovery' &&
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          github.event.repository.visibility == 'public'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: verify
+    if: needs.verify.outputs.pages_artifact != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - name: Publish the walkthrough
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
