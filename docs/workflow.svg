@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="1080" height="856" viewBox="0 0 1080 856" role="img" aria-labelledby="title description">
+  <title id="title">Which orders can ship today?</title>
+  <desc id="description">Five orders need 10 sets of lights. Of the 6 available, 4 go to the promised 10:52 order. The 11:49 order would use both remaining sets. Instead the planner suggests sending one each to the 12:31 and 14:41 customers. Three orders can ship. The 11:49 and 12:50 orders wait.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1080" height="856" rx="22"/></clipPath>
+    <linearGradient id="fade">
+      <stop stop-color="#152842"/><stop offset=".574" stop-color="#152842" stop-opacity="1"/>
+      <stop offset=".657" stop-color="#152842" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#12223f"/><stop offset=".58" stop-color="#355a80"/><stop offset="1" stop-color="#e39874"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".15" y2="1">
+      <stop stop-color="#ffe2a4"/><stop offset="1" stop-color="#e5984e"/>
+    </linearGradient>
+    <linearGradient id="paint" x2=".28" y2="1">
+      <stop stop-color="#f0f7ff"/><stop offset="1" stop-color="#b9d8f6"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffce73" stop-opacity=".85"/><stop offset="1" stop-color="#ffab51" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bulb">
+      <circle cy="11" r="20" fill="url(#glow)"/>
+      <path d="M0 0v7" stroke="#101c2f" stroke-width="5"/>
+      <ellipse cy="11" rx="4.3" ry="5.6" fill="#ffdf88"/>
+      <ellipse cy="10" rx="2.6" ry="4" fill="#fff8d8"/>
+    </g>
+    <g id="wheel">
+      <circle r="13" fill="#0c182b"/><circle r="7" fill="#accdea"/><circle r="3.5" fill="#3c5974"/>
+    </g>
+    <g id="street">
+      <path d="M0 0h480v180H0z" fill="url(#sky)"/>
+      <path d="M0 96h33V78h32v29h31V86h57v14h73V87h37V69h23v25h32V77h25V58h36v39h25V79h35V59h41v105H0z" fill="#243955"/>
+      <path d="M42 89h10m54 7h15m136 6h11m7-21h4m76-10h6m47 23h21m20-23h6m6 0h5" stroke="#ffce83" opacity=".65" stroke-width="4"/>
+      <path d="M0 154h480v26H0z" fill="#132842"/>
+      <path d="M82 169h28m90 4h62m112-2h49m14-7h35" stroke="#7ea5c6" stroke-width="2" opacity=".45"/>
+      <path d="M53 26h6m-3-3v6m228 20h5m-2.5-2.5v5M372 12h6m-3-3v6m58 22h5m-2.5-2.5v5" stroke="#ccdff8" stroke-width="2"/>
+      <path d="M0 -11Q115 44 230 7Q351 67 480 -8" fill="none" stroke="#0c172a" stroke-width="3"/>
+      <use xlink:href="#bulb" x="30" y="2"/><use xlink:href="#bulb" x="76" y="15"/>
+      <use xlink:href="#bulb" x="124" y="22"/><use xlink:href="#bulb" x="172" y="20"/>
+      <use xlink:href="#bulb" x="216" y="11"/><use xlink:href="#bulb" x="258" y="19"/>
+      <use xlink:href="#bulb" x="305" y="31"/><use xlink:href="#bulb" x="353" y="34"/>
+      <use xlink:href="#bulb" x="402" y="25"/><use xlink:href="#bulb" x="449" y="9"/>
+      <path d="M70 52h184v102H70z" fill="#4879a1"/>
+      <path d="M62 50h200v8H62zM63 150h199v5H63z" fill="#1b304a"/>
+      <path d="M80 76h96v66H80zM188 76h53v74h-53z" fill="url(#glass)" stroke="#213757" stroke-width="5"/>
+      <path d="M112 78v63m32 0V78m-63 25h94m40-24v66" stroke="#395673" stroke-width="4"/>
+      <path d="M123 138v-15h20v15m-56 0v-24h25v24m38 0v-11h20v11" fill="#c17d46"/>
+      <path d="M76 59h172l14 21q0 11-11 11H73q-11 0-11-11z" fill="#4a97bd"/>
+      <path d="M95 59h19l-5 21q-12 17-24 0zm38 0h19l-1 21q-11 17-22 0zm39 0h19l4 21q-11 17-22 0zm38 0h19l10 21q-12 17-24 0z" fill="#def0ff"/>
+      <path d="M62 80h200v3q-11 17-23 0-12 17-24 0-10 17-20 0-11 17-22 0-11 17-22 0-11 17-22 0-10 17-20 0-12 17-24 0-12 17-23 0z" fill="#0a2141" opacity=".22"/>
+      <path d="M159 160h275" stroke="#0d1d32" stroke-width="7"/>
+      <path d="M230 148V84q0-9 10-9h102q8 0 8 8v65z" fill="url(#paint)"/>
+      <path d="M350 148V93h32q7 0 12 7l19 25q8 1 8 9v14z" fill="#6bb2ec"/>
+      <path d="M359 100h22q4 0 7 5l12 17h-41z" fill="#234365"/>
+      <path d="M369 101h9l12 20h-9z" fill="#375d83"/>
+      <path d="M228 148h194" stroke="#375c82" stroke-width="8"/>
+      <path d="M413 133h6" stroke="#ffe897" stroke-width="6"/>
+      <path d="M362 128h7" stroke="#2d537b" stroke-width="3"/>
+      <path d="M270 105h8m-14 8h8m-2 8h8m16-22 12 12-12 12m-13-12h24" stroke-width="5" stroke="#3976ab" fill="none"/>
+      <use xlink:href="#wheel" x="259" y="150"/><use xlink:href="#wheel" x="389" y="150"/>
+      <path d="M170 127h35v31h-35z" fill="#d4965a"/><path d="M204 117h35v41h-35z" fill="#f3bf7b"/>
+      <path d="M184 127h8v13h-8zM217 117h9v16h-9z" fill="#ffe1a0"/>
+      <path d="M209 151h10m-43 1h8" stroke="#8c542d" stroke-width="3"/>
+    </g>
+    <g id="set">
+      <path d="M1 9 23 0 45 9v25l-22 9L1 34z" fill="currentColor"/>
+      <path d="M1 9 23 18 45 9 23 0Z" fill="#fff" opacity=".25"/>
+      <path d="M23 18 45 9v25l-22 9Z" fill="#102442" opacity=".24"/>
+      <path d="M10 5 32 14v10l6-2V12L16 3Z" fill="#fff" opacity=".66"/>
+      <path d="m6 28 8 3" stroke="#111f32" stroke-width="2.6" opacity=".5"/>
+    </g>
+    <g id="promised">
+      <rect width="242" height="114" rx="13" fill="#302922" stroke="#725537" stroke-width="1.6"/>
+      <g color="#ffc77b">
+        <use xlink:href="#set" x="17" y="16"/><use xlink:href="#set" x="71" y="16"/>
+        <use xlink:href="#set" x="125" y="16"/><use xlink:href="#set" x="179" y="16"/>
+      </g>
+      <text x="121" y="94" fill="#ffcf89">10:52</text>
+    </g>
+    <path id="plus" d="M256 57h18m-9-9v18" stroke="#92afcd" stroke-width="4"/>
+    <g id="orders" text-anchor="middle" font-weight="600">
+      <rect width="470" height="114" rx="13" fill="#1a2940" stroke="#38506c" stroke-width="1.6"/>
+      <path d="M94 0v114m94-114v114m94-114v114m94-114v114M0 55h470" stroke="#38506c" stroke-width="1.6"/>
+      <rect width="94" height="114" rx="13" fill="#302922" stroke="#956c3e" stroke-width="1.6"/>
+      <path d="M1 55h92" stroke="#725537" stroke-width="1.6"/>
+      <g font-size="24" fill="#afd9ff">
+        <text x="47" y="37" fill="#ffcf89">10:52</text>
+        <text x="141" y="37">11:49</text><text x="235" y="37">12:31</text>
+        <text x="329" y="37">12:50</text><text x="423" y="37">14:41</text>
+      </g>
+      <g font-size="23">
+        <text x="47" y="92" fill="#ffcf89">4 sets</text>
+        <text x="141" y="92">2 sets</text><text x="235" y="92">1 set</text>
+        <text x="329" y="92">2 sets</text><text x="423" y="92">1 set</text>
+      </g>
+    </g>
+    <g id="oldest" font-size="26" text-anchor="middle" font-weight="700">
+      <use xlink:href="#promised"/><use xlink:href="#plus"/>
+      <rect x="288" width="182" height="114" rx="13" fill="#1a2940" stroke="#395978" stroke-width="1.6"/>
+      <g color="#8dcaff">
+        <use xlink:href="#set" x="329" y="16"/><use xlink:href="#set" x="383" y="16"/>
+      </g>
+      <text x="379" y="94" fill="#9dd4ff">11:49</text>
+    </g>
+    <g id="plan" font-size="26" text-anchor="middle" font-weight="700">
+      <use xlink:href="#promised"/><use xlink:href="#plus"/>
+      <g fill="#132f31" stroke="#32675e" stroke-width="1.6">
+        <rect x="288" width="85" height="114" rx="13"/><rect x="385" width="85" height="114" rx="13"/>
+      </g>
+      <g color="#83e0bb" fill="#8fe7c8">
+        <use xlink:href="#set" x="308" y="16"/><use xlink:href="#set" x="405" y="16"/>
+        <text x="331" y="94">12:31</text><text x="428" y="94">14:41</text>
+      </g>
+    </g>
+    <g id="result">
+      <rect width="470" height="114" rx="13" fill="#132f31" stroke="#32675e" stroke-width="1.6"/>
+      <circle cx="56" cy="57" r="31" fill="#84e1bf"/>
+      <path d="m42 57 10 10 19-21" stroke="#123331" stroke-width="6" fill="none"/>
+      <text x="109" y="48" font-size="30" fill="#8fe7c8" font-weight="700">3 orders ready to ship</text>
+      <text x="109" y="86" font-size="25" fill="#e1f4ef">6 sets used · Promise kept</text>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)" font-family="'Segoe UI',Arial,sans-serif" fill="#eff6ff" stroke-linecap="round" stroke-linejoin="round">
+    <rect width="1080" height="856" fill="#101a2b"/>
+    <use xlink:href="#street" x="600"/>
+    <rect width="1080" height="180" fill="url(#fade)"/>
+    <text x="40" y="62" font-size="42" font-weight="700">Which orders can ship today?</text>
+    <g font-size="26" fill="#d0dff2">
+      <text x="40" y="109">Five customers ordered 10 sets of string lights.</text>
+      <text x="40" y="144">Your shop has only 6 in stock.</text>
+    </g>
+    <path d="M54 232v498" stroke="#34506e" stroke-width="2.5" stroke-dasharray="4 7"/>
+    <g transform="translate(0 232)">
+      <circle cx="54" r="24" fill="#ffcf89"/>
+      <text x="54" y="9" text-anchor="middle" fill="#101a2b" font-size="26" font-weight="700">1</text>
+      <text x="106" y="10" font-size="30" font-weight="700">Start with the promise</text>
+      <g font-size="25" fill="#bdcde2">
+        <text x="106" y="51">You promised to ship the first order</text>
+        <text x="106" y="84">today. It needs 4 of the 6 sets.</text>
+      </g>
+      <use xlink:href="#orders" transform="translate(570 -27)"/>
+      <path d="M106 114H1040" stroke="#293f59" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(0 398)">
+      <circle cx="54" r="24" fill="#97d1ff"/>
+      <text x="54" y="9" text-anchor="middle" fill="#101a2b" font-size="26" font-weight="700">2</text>
+      <text x="106" y="10" font-size="30" font-weight="700">Oldest first fills 2 orders</text>
+      <g font-size="25" fill="#bdcde2">
+        <text x="106" y="51">The next order takes the last 2 sets.</text>
+        <text x="106" y="84">Three customers have to wait.</text>
+      </g>
+      <use xlink:href="#oldest" transform="translate(570 -27)"/>
+      <path d="M106 114H1040" stroke="#293f59" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(0 564)">
+      <circle cx="54" r="24" fill="#84e1bf"/>
+      <text x="54" y="9" text-anchor="middle" fill="#101a2b" font-size="26" font-weight="700">3</text>
+      <text x="106" y="10" font-size="30" font-weight="700">The planner finds room for 3</text>
+      <g font-size="25" fill="#bdcde2">
+        <text x="106" y="51">Two later orders need 1 set each.</text>
+        <text x="106" y="84">Both fit with the promised order.</text>
+      </g>
+      <use xlink:href="#plan" transform="translate(570 -27)"/>
+      <path d="M106 114H1040" stroke="#293f59" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(0 730)">
+      <circle cx="54" r="24" fill="#84e1bf"/>
+      <text x="54" y="9" text-anchor="middle" fill="#101a2b" font-size="26" font-weight="700">4</text>
+      <text x="106" y="10" font-size="30" font-weight="700">You decide what ships</text>
+      <g font-size="25" fill="#bdcde2">
+        <text x="106" y="51">The 11:49 and 12:50 orders wait.</text>
+        <text x="106" y="84">Save the plan if you agree.</text>
+      </g>
+      <use xlink:href="#result" transform="translate(570 -27)"/>
+    </g>
+  </g>
+  <rect x="1" y="1" width="1078" height="854" rx="21" fill="none" stroke="#394d68" stroke-width="2"/>
+</svg>
