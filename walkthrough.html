@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Dispatch walkthrough · Order Fulfillment Recovery</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #172f32;
+  --muted: #53686c;
+  --accent: #006a59;
+  --border: #dce4e3;
+  --mint: #a4f5c2;
+  --pale: #e2f6ec;
+  --tape: #fff;
+  font: 16px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  color: var(--ink);
+  background: #f4f7f6;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, blockquote { margin: 0 }
+[hidden] { display: none !important }
+.sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+svg { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  color: inherit; background: transparent; padding: 0 .85rem;
+  font: inherit; font-size: .94rem; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 9px; min-height: 44px;
+}
+button:hover:enabled { background: #e9f1ef }
+button:disabled { opacity: .46; cursor: default }
+:focus-visible { outline: 3px solid #2074d4; outline-offset: 3px }
+a { color: var(--accent) }
+.wrap { width: min(1120px, 91%); margin: auto }
+header { background: white; border-bottom: 1px solid var(--border) }
+.bar, .brand, .stock, #adjust, .limits, .verdict, footer, footer p, .log-entry { display: flex; align-items: center }
+.bar { min-height: 70px; gap: .65rem }
+#notes { white-space: nowrap }
+.brand { gap: .7rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -.035em; margin-right: auto }
+.brand svg { width: 2rem; height: 2rem; color: var(--accent); stroke: none }
+#restart { border: 1px solid #cedbd8 }
+h1 { margin-top: clamp(1.5rem, 3.4vh, 3rem); font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.16; letter-spacing: -.045em; text-wrap: balance }
+p { text-wrap: pretty }
+.intro { margin: .5rem 0 1.5rem; color: var(--muted); font-size: 1.08rem }
+#steps { display: grid; grid-template-columns: repeat(4,1fr); gap: .6rem; margin-bottom: 1.25rem }
+#steps button { justify-content: flex-start; background: #fff; padding: .8rem 1rem; border: 1px solid var(--border); gap: .8rem }
+#steps span {
+  display: grid; place-items: center; border-radius: 50%; width: 1.72rem; height: 1.72rem;
+  font-size: .85rem; background: #edf2f2; color: var(--muted); flex: none;
+}
+#steps button:hover, #plans button:hover { border-color: var(--accent) }
+#steps button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); background: #e6f7ef }
+#steps [aria-pressed=true] span { color: white; background: var(--accent) }
+.workspace { display: grid; grid-template-columns: 35fr 65fr; gap: 1.25rem }
+section { border-radius: 18px; padding: clamp(1.2rem, 2.35vw, 2rem); min-width: 0 }
+.supply {
+  --tape: #15574e; background: #103f3d; color: #fff;
+  display: flex; flex-direction: column; font-size: .95rem;
+}
+.supply :focus-visible { outline-color: #ffe091 }
+.eyebrow { color: #c2ded6; font-weight: 600; text-transform: uppercase; font-size: .77rem; letter-spacing: .12em }
+.stock, .limits, .verdict { justify-content: space-between }
+.stock { margin: .2rem 0 .9rem }
+.stock h2 { font-size: 1.3rem; line-height: 1.15; font-weight: 500; letter-spacing: -.025em }
+#quantity { font-size: 3.55rem; font-weight: 650; letter-spacing: -.04em }
+#adjust { gap: .6rem }
+#adjust button { font-size: 1.55rem; width: 44px; border: 1px solid #71948e; font-weight: 400 }
+#inventory { display: grid; grid-template-columns: repeat(5,1fr); gap: .45rem .8rem; color: var(--mint); margin: .25rem 0 1.35rem }
+#inventory svg { width: 100%; max-height: 49px; height: auto; aspect-ratio: 1; stroke: none }
+#inventory .empty { color: #628981; opacity: .52 }
+#inventory .due { color: #ffce81 }
+#count {
+  display: block; width: 100%; height: 40px; cursor: pointer; margin: 0; appearance: none;
+  background: linear-gradient(to right, var(--mint) var(--fill), #557971 var(--fill)) center / 100% 6px no-repeat;
+}
+#count::-webkit-slider-thumb { appearance: none; background: white; height: 21px; width: 21px; border-radius: 50%; box-shadow: 0 2px 6px #0003 }
+#count::-moz-range-thumb { background: white; height: 21px; width: 21px; border-radius: 50%; border: 0 }
+.limits { font-size: .82rem; color: #c2ded6 }
+.promise, .supply p, blockquote, .log-entry { color: #d6e8e4 }
+.promise { display: flex; gap: .7rem; border-top: 1px solid #47716a; padding-top: 1.2rem; margin-top: 1.3rem }
+.promise svg { color: var(--mint); margin-top: .13rem; width: 1.5rem; height: 1.5rem }
+h3 { font-size: 1rem; margin-bottom: .28rem; line-height: 1.35 }
+.supply h3 { color: white }
+.link { font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; color: var(--mint); padding: 0; margin-left: 2.2rem }
+.supply button:hover:enabled { background: #ffffff19 }
+.supply .link:hover:enabled { background: transparent; color: white }
+.options { display: flex; gap: .4rem; margin: .7rem 0 .85rem }
+.options button { flex: 1; border: 1px solid #71948e; padding: 0 .25rem; font-size: .9rem }
+.options button[aria-pressed=true] { color: #0c4038; background: var(--mint); border-color: var(--mint) }
+blockquote { border-left: 3px solid #6ea69b; padding-left: .75rem; margin: .75rem 0; font-size: .94rem }
+.supply p { font-size: .9rem }
+#log { margin: 0 0 .7rem }
+.log-entry { gap: .5rem; font-size: .93rem; padding: .24rem 0 }
+.log-entry strong { color: var(--mint); margin-left: auto }
+.log-entry .late { color: #ffce81 }
+.result { background: #fff; border: 1px solid var(--border); box-shadow: 0 3px 8px #082c2504; padding-bottom: 1rem }
+.verdict { gap: .7rem; flex-wrap: wrap }
+.verdict h2, dialog h2 { font-size: 1.72rem; letter-spacing: -.035em; line-height: 1.2 }
+#status, .tag { display: inline-flex; align-items: center; gap: .35rem; padding: .33rem .67rem; font-size: .82rem; line-height: 1.32; font-weight: 600; border-radius: 2rem; color: var(--accent); background: var(--pale) }
+#status.caution, .tag.caution { color: #844406; background: #fff1d9 }
+#why { color: var(--muted); margin: .7rem 0 1.1rem; min-height: 3em }
+#plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: .9rem }
+#plans button { padding: .55rem .25rem; border: 1px solid var(--border); font-size: .9rem; line-height: 1.25; gap: .45rem }
+#plans b { display: grid; place-items: center; background: #edf2f2; border-radius: 6px; min-width: 1.55rem; height: 1.55rem }
+#plans button[aria-pressed=true] { color: white; background: var(--accent); border-color: var(--accent) }
+#plans [aria-pressed=true] b { color: white; background: #ffffff26 }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .95rem }
+th { font-weight: 600 }
+thead { color: var(--muted); font-size: .82rem }
+th, td { padding: .65rem .25rem }
+tbody tr { border-top: 1px solid #e6ebea; height: 3.32rem }
+th:last-child, td:last-child { text-align: right }
+td:nth-child(3), th:nth-child(3) { text-align: center }
+td.time { color: var(--muted) }
+.order-time { display: none }
+.promised { color: var(--accent); vertical-align: middle; margin-left: .34rem }
+.tag.wait { background: #edf1f2; color: #495e64 }
+.allocation { display: flex; justify-content: flex-end; align-items: center; gap: .65rem }
+.short { font-size: .85rem; color: var(--muted) }
+footer { margin: 1.15rem 0; gap: .7rem }
+footer p { color: var(--muted); font-size: .88rem; gap: .45rem; margin-right: auto }
+#back svg { transform: rotate(180deg) }
+#next { background: var(--accent); color: #fff; padding: .72rem 1.15rem }
+#next:hover { background: #074e44 }
+dialog { width: min(92%, 540px); color: var(--ink); border: none; padding: 2rem; border-radius: 16px; max-height: 85dvh }
+dialog::backdrop { background: #092d32a6 }
+body:has(dialog[open]) { overflow: hidden }
+dialog form { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -2rem; background: white; margin: -2rem 0 -.5rem; padding: 1rem 0 .5rem }
+dialog button { font-weight: 400; font-size: 1.7rem }
+dialog h3 { margin-top: 1.2rem }
+dialog p { color: var(--muted); font-size: .96rem; margin-top: .4rem }
+dialog .credit { font-size: .85rem }
+@media (max-width: 1000px) {
+  .wrap { width: 94% }
+  #steps button { padding: .7rem; gap: .5rem; font-size: .88rem }
+  .workspace { gap: 1rem; grid-template-columns: 36fr 64fr }
+  #inventory { column-gap: .4rem }
+  #plans button { font-size: .83rem }
+}
+@media (min-width: 821px) and (max-height: 880px) {
+  .bar { min-height: 60px }
+  h1 { margin-top: 1.2rem; font-size: 2.15rem }
+  .intro { margin: .35rem 0 1.1rem; font-size: 1rem }
+  #steps { margin-bottom: .95rem }
+  #steps button { padding-block: .58rem }
+  section { padding-block: 1.4rem }
+  .result { padding-bottom: .6rem }
+  .stock { margin-bottom: .55rem }
+  #quantity { font-size: 2.95rem }
+  #inventory { margin-bottom: .8rem }
+  #inventory svg { max-height: 43px }
+  .promise { padding-top: .95rem; margin-top: .8rem }
+  #why { margin: .4rem 0 .75rem }
+  #plans { margin-bottom: .55rem }
+  tbody tr { height: 2.92rem }
+  th, td { padding-block: .44rem }
+  footer { margin: .95rem 0 }
+}
+@media (min-width: 821px) and (max-height: 755px) {
+  h1 { margin-top: .75rem; font-size: 2rem }
+  .intro { margin-block: .2rem .7rem }
+  #steps { margin-bottom: .65rem }
+  section { padding-top: 1.1rem }
+  tbody tr { height: 2.77rem }
+  footer { margin: .65rem 0 }
+}
+@media (max-width: 820px) {
+  .wrap { width: min(92%, 640px) }
+  .bar { min-height: 64px; gap: .2rem }
+  .brand { font-size: 1rem; line-height: 1.15; gap: .5rem }
+  .brand svg { width: 1.8rem; height: 1.8rem }
+  .bar button { padding: 0 .65rem; font-size: .87rem; gap: .35rem }
+  .intro { font-size: 1rem; margin-bottom: 1rem }
+  #steps { grid-template-columns: 1fr 1fr; margin-bottom: .9rem; gap: .45rem }
+  #steps button { min-height: 48px; padding: .5rem .65rem; text-align: left; line-height: 1.25 }
+  .workspace { grid-template-columns: 1fr }
+  section { border-radius: 14px }
+  .stock { margin-bottom: .7rem }
+  #quantity { font-size: 2.7rem }
+  #inventory { grid-template-columns: repeat(10,1fr); gap: .4rem; margin: 0 0 .6rem }
+  .promise { padding-top: .8rem; margin-top: .65rem }
+  .promise h3 { display: none }
+  .link { margin: 0; font-size: .86rem; min-height: 42px }
+  #why { min-height: 0 }
+  footer { margin: 1rem 0; flex-wrap: wrap; justify-content: space-between }
+  footer p { order: 1; width: 100%; justify-content: center; margin: .65rem 0 }
+}
+@media (max-width: 530px) {
+  h1 { font-size: 1.8rem; margin-top: 1.3rem }
+  .intro { font-size: .95rem }
+  .brand { max-width: 10.1rem; font-size: .92rem }
+  #notes { padding: .25rem }
+  #restart span, .time { display: none }
+  #restart { border: none; width: 42px }
+  #steps button { font-size: .82rem; padding: .4rem .5rem; gap: .4rem }
+  #steps span { width: 1.45rem; height: 1.45rem; font-size: .75rem }
+  .supply, .result, dialog { padding: 1rem }
+  dialog form { top: -1rem; margin-top: -1rem; padding-top: .6rem }
+  dialog h2 { font-size: 1.35rem }
+  .supply:has(#shortage:not([hidden])) { padding-bottom: .35rem }
+  .promise { font-size: .87rem; gap: .4rem }
+  .promise svg { width: 1.1rem; height: 1.1rem }
+  .eyebrow { font-size: .72rem }
+  .verdict { gap: .5rem }
+  .verdict h2 { font-size: 1.32rem }
+  #status { font-size: .76rem; padding: .32rem .55rem }
+  #why { font-size: .92rem; margin: .55rem 0 .85rem }
+  #plans { gap: .35rem; margin-bottom: .5rem }
+  #plans button { flex-direction: column-reverse; gap: .25rem; font-size: .8rem }
+  #plans b { font-size: 1rem }
+  .order-time { display: block; font-size: .78rem; color: var(--muted); font-weight: 400 }
+  th, td { padding: .55rem .1rem }
+  table { font-size: .9rem }
+  .short { font-size: .78rem }
+  .allocation { flex-direction: column-reverse; align-items: flex-end; gap: .2rem }
+  .tag { font-size: .8rem }
+  footer button { font-size: .88rem }
+  footer p { font-size: .82rem }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="parcel" viewBox="0 0 48 48">
+    <path d="M24 2 45 13 24 24 3 13Z" fill="currentColor"/>
+    <path d="M3 16 22.5 26.2V46L3 35.5Z" fill="currentColor" opacity=".85"/>
+    <path d="M45 16 25.5 26.2V46L45 35.5Z" fill="currentColor" opacity=".64"/>
+    <path d="m11 9 5-2.6 21 11V26l-5 2.7V20Z" fill="var(--tape)"/>
+  </symbol>
+  <symbol id="book" viewBox="0 0 24 24">
+    <path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+  </symbol>
+  <symbol id="reset" viewBox="0 0 24 24">
+    <path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.8 8"/>
+  </symbol>
+  <symbol id="shield" viewBox="0 0 24 24">
+    <path d="M12 2c2 2 5 3 9 4 0 8-2 12-9 16C5 18 3 14 3 6c4-1 7-2 9-4Z"/>
+    <path d="m8.5 12 2.5 2.5 5-5"/>
+  </symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.1"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24">
+    <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+  </symbol>
+</svg>
+
+<header>
+  <div class="wrap bar">
+    <div class="brand"><svg aria-hidden="true"><use href="#parcel"/></svg>Order Fulfillment Recovery</div>
+    <button id="notes"><svg aria-hidden="true"><use href="#book"/></svg>Case notes</button>
+    <button id="restart" aria-label="Reset walkthrough"><svg aria-hidden="true"><use href="#reset"/></svg><span>Reset</span></button>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Which orders can ship today?</h1>
+  <p class="intro">Five orders need 10 sets of string lights. In this simulation, the 10:52 order must ship today.</p>
+  <noscript>
+    <style>#steps, .workspace, footer, .bar button { display: none }</style>
+    Enable JavaScript to run this offline simulation.
+  </noscript>
+  <div id="steps" role="group" aria-label="Simulated scenarios">
+    <button aria-pressed="true"><span>1</span>Stock shortage</button>
+    <button aria-pressed="false"><span>2</span>In transit</button>
+    <button aria-pressed="false"><span>3</span>Partial delivery</button>
+    <button aria-pressed="false"><span>4</span>Conflicting updates</button>
+  </div>
+
+  <div class="workspace">
+    <section class="supply" aria-labelledby="stock-title">
+      <div class="eyebrow" id="stock-title">Stock on hand</div>
+      <div class="stock">
+        <h2><span id="quantity">6</span> <span id="unit">sets</span></h2>
+        <div id="adjust">
+          <button id="less" aria-label="Remove one set">−</button>
+          <button id="more" aria-label="Add one set">+</button>
+        </div>
+      </div>
+      <div id="inventory" aria-hidden="true"></div>
+      <div id="shortage">
+        <input id="count" type="range" min="0" max="10" value="6" aria-label="Sets on hand">
+        <div class="limits"><span>0 sets</span><span>10 sets</span></div>
+        <div class="promise">
+          <svg aria-hidden="true"><use href="#shield"/></svg>
+          <div><h3>Dispatch promise</h3>Invoice 536398 needs all 4 sets today.</div>
+        </div>
+        <button class="link" id="recount">Try a recount of 3 sets</button>
+      </div>
+      <div id="transit" hidden>
+        <h3>Supplier confirmation</h3>
+        <blockquote id="confirmation"></blockquote>
+        <div class="options" role="group" aria-label="Delivery assumption">
+          <button aria-pressed="true">If it arrives</button>
+          <button aria-pressed="false">On hand only</button>
+        </div>
+        <p id="assumption"></p>
+      </div>
+      <div id="arrivals" hidden>
+        <h3>Dispatch cutoff</h3>
+        <div class="options" role="group" aria-label="Dispatch cutoff">
+          <button aria-pressed="false">14:45</button>
+          <button aria-pressed="true">15:00</button>
+          <button aria-pressed="false">15:20</button>
+        </div>
+        <div id="log"></div>
+        <p>Start with 2 sets. Count arrivals through the cutoff, including the exact minute.</p>
+      </div>
+      <div id="conflict" hidden>
+        <h3>Two updates for one delivery</h3>
+        <blockquote id="first"></blockquote>
+        <blockquote id="second"></blockquote>
+        <p>Only 2 sets are on hand. The quantity and delivery date disagree.</p>
+      </div>
+    </section>
+
+    <section class="result" aria-label="Dispatch plan">
+      <div role="status" aria-atomic="true">
+        <div class="verdict">
+          <h2 id="outcome"></h2>
+          <span id="status"></span>
+        </div>
+        <p id="why"></p>
+      </div>
+      <div id="plans" role="group" aria-label="Compare allocation methods">
+        <button aria-pressed="true">Protect promise <b></b></button>
+        <button aria-pressed="false">Oldest first <b></b></button>
+        <button aria-pressed="false">Most orders <b></b></button>
+      </div>
+      <table>
+        <caption class="sr">Orders for 1 December 2010 and simulated dispatch decisions</caption>
+        <thead><tr><th>Invoice</th><th class="time">Placed</th><th>Sets</th><th>Decision</th></tr></thead>
+        <tbody id="orders"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <footer>
+    <p><svg aria-hidden="true"><use href="#lock"/></svg>Offline simulation · No stock changes</p>
+    <button id="back" disabled><svg aria-hidden="true"><use href="#arrow"/></svg>Back</button>
+    <button id="next"><span>Next scenario</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+  </footer>
+</main>
+
+<dialog aria-labelledby="about">
+  <form method="dialog">
+    <h2 id="about">Case notes</h2>
+    <button aria-label="Close case notes" autofocus>×</button>
+  </form>
+  <h3>Historical invoices</h3>
+  <p>Five invoices for string lights, product 22468, from a UK retailer on 1 December 2010.
+    This extract shows times and quantities for one product and omits customer identifiers.</p>
+  <p class="credit">Chen, D. (2015).
+    <a target="_blank" rel="noreferrer" href="https://doi.org/10.24432/C5BW33">Online Retail</a>.
+    UCI Machine Learning Repository.
+    <a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  <h3>Simulated events</h3>
+  <p>The promise, stock counts, supplier updates and receipts are examples. The scenarios explore
+    different versions of the same dispatch day. All other items are available.</p>
+  <h3>Calculated in this browser</h3>
+  <p>Each order ships in full or waits. The planner checks all 32 groups of orders.
+    It protects the first order, then fits as many as possible. Earlier invoices break ties.
+    A waiting order’s shortage is measured against the sets left after allocation.</p>
+  <p>“Oldest first” skips orders that do not fit. “Most orders” ignores the promise.
+    Both are comparisons only. Nothing here saves decisions, reserves sets or contacts a store.</p>
+  <h3>Recorded results</h3>
+  <p>In nine simulated supplier cases, the rule matched <strong>8 of 9</strong> reports.
+    The local AI agent matched <strong>0 of 9</strong>. It stopped before checking promises.
+    A separate test of the rule matched <strong>16 of 18</strong> reports and sent two clear
+    messages for unnecessary review. No AI runs in this walkthrough.</p>
+</dialog>
+<script id="model">
+// Fixed historical inputs in invoice order. All supply events are simulated.
+const orders = [
+  { id: "536398", time: "10:52", sets: 4 },
+  { id: "536412", time: "11:49", sets: 2 },
+  { id: "536488", time: "12:31", sets: 1 },
+  { id: "536523", time: "12:50", sets: 2 },
+  { id: "536557", time: "14:41", sets: 1 }
+];
+const updates = [
+  "We confirm delivery of 4 sets of 22468 before dispatch on 2010-12-01.",
+  "We confirm delivery of 2 sets of 22468 before dispatch on 2010-12-02."
+];
+const receipts = [{ time: "14:50", sets: 2 }, { time: "15:20", sets: 2 }];
+const opening = 2, incoming = 4;
+const promise = orders[0];
+const sum = rows => rows.reduce((total, row) => total + row.sets, 0);
+
+// For just five invoices we can enumerate all groups. Visit groups including
+// each earlier invoice first. The first feasible group is oldest-first and
+// the first of each size wins ties for the maximum-order comparisons.
+const groups = orders.reduceRight((rest, order) =>
+  [...rest.map(group => [order, ...group]), ...rest], [[]]);
+
+function most(groups) {
+  return groups.reduce((best, group) => !best || group.length > best.length ? group : best, null);
+}
+
+function evaluate(step, stock, expected, cutoff) {
+  let available = stock;
+  if (step === 1) available = opening + (expected ? incoming : 0);
+  if (step === 2) available = opening + sum(receipts.filter(row => row.time <= cutoff));
+  if (step === 3) return { available: null, review: "conflict" };
+  const feasible = groups.filter(group => sum(group) <= available);
+  const protectedPlan = most(feasible.filter(group => group.includes(promise)));
+  if (!protectedPlan) return { available, review: "shortage", shortfall: promise.sets - available };
+  return {
+    available,
+    conditional: step === 1 && expected,
+    plans: [protectedPlan, feasible[0], most(feasible)]
+  };
+}
+</script>
+<script>
+const get = id => document.getElementById(id);
+const buttons = id => [...get(id).querySelectorAll("button")];
+const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+const sets = n => `${n} ${n === 1 ? "set" : "sets"}`;
+let step = 0, method = 0, expected = true, cutoff = "15:00";
+
+function press(group, selected) {
+  buttons(group).forEach((button, i) => button.setAttribute("aria-pressed", i === selected));
+}
+
+get("confirmation").textContent = get("first").textContent = updates[0];
+get("second").textContent = updates[1];
+get("inventory").innerHTML = icon("parcel").repeat(sum(orders));
+
+function supply(result, stock) {
+  const count = result.available ?? opening;
+  get("stock-title").textContent = [
+    "Stock on hand", expected ? "Projected stock" : "Stock on hand", "Stock at cutoff", "Stock on hand"
+  ][step];
+  get("quantity").textContent = count;
+  get("unit").textContent = count === 1 ? "set" : "sets";
+  [...get("inventory").children].forEach((box, i) => {
+    box.setAttribute("class", i >= count ? "empty" : result.conditional && i >= opening ? "due" : "");
+  });
+  get("adjust").hidden = step !== 0;
+  ["shortage", "transit", "arrivals", "conflict"].forEach((id, i) => get(id).hidden = i !== step);
+  get("less").disabled = stock === 0;
+  get("more").disabled = stock === sum(orders);
+  get("count").style.setProperty("--fill", stock * 10 + "%");
+  get("count").setAttribute("aria-valuetext", sets(stock));
+  get("recount").textContent = stock === 6 ? "Try a recount of 3 sets" : "Restore the count to 6 sets";
+  press("transit", expected ? 0 : 1);
+  get("assumption").textContent = expected
+    ? "2 sets on hand + 4 expected. The four gold parcels still need to arrive."
+    : "Only 2 sets are confirmed on the shelf. The 4 incoming sets are excluded.";
+  buttons("arrivals").forEach(button => button.setAttribute("aria-pressed", button.textContent === cutoff));
+  get("log").innerHTML = receipts.map(row =>
+    `<div class="log-entry">${icon("clock")} ${row.time} · ${sets(row.sets)}
+       ${row.time <= cutoff ? "<strong>Counted</strong>" : '<strong class="late">Late</strong>'}
+     </div>`).join("");
+}
+
+function explain(result, plan) {
+  if (result.review === "conflict") {
+    return ["Review required", "Conflicting updates",
+      "One message promises 4 sets today, the other 2 tomorrow. Confirm the quantity and date with the supplier before choosing orders."];
+  }
+  if (result.review === "shortage") {
+    return ["Review required", sets(result.shortfall) + " short",
+      `Invoice 536398 needs 4 sets. The current count is ${result.available}. Check stock or revisit the promise before planning.`];
+  }
+  const total = plan.length;
+  const title = total === 1 ? "Only 1 order fits"
+    : `${total} of 5 orders ${result.conditional ? "could fit" : "fit"}`;
+  const keeps = plan.includes(promise);
+  const badge = result.conditional ? "If received" : "Promise kept";
+  const condition = result.conditional ? " if the delivery arrives" : "";
+  if (method !== 0) {
+    const policy = method === 1 ? "Oldest first skips orders that do not fit." : "This comparison ignores promises.";
+    if (method === 1 && result.available === 6) {
+      return [title, "Comparison only", `The 10:52 and 11:49 orders would take all 6 sets${condition}. Both single-set orders would wait.`];
+    }
+    const impact = keeps ? "The promised order fits" : "The promised order would wait";
+    return [title, keeps ? "Comparison only" : "Promise missed", `${policy} ${impact}${condition}.`];
+  }
+  if (result.conditional) {
+    return [title, badge, "The promised order is 2 sets short on the shelf. Verify the delivery before using this plan."];
+  }
+  if (step === 2) {
+    const receipt = result.available === 4
+      ? "The 14:50 arrival completes the promised order. The other 2 sets arrive too late for this cutoff."
+      : "Both receipts now count. Invoices 536488 and 536557 fit alongside the promised order.";
+    return [title, badge, receipt];
+  }
+  const spare = result.available - promise.sets;
+  let reason;
+  if (total === orders.length) reason = "All five orders fit. No customer has to wait.";
+  else if (!spare) reason = "The promised order takes all 4 sets. The other four orders must wait.";
+  else if (spare === 1) reason = "The promised order takes 4 sets. The remaining set goes to the first single-set order at 12:31.";
+  else if (spare === 2) reason = "The promised order takes 4 sets. Use the other 2 for the 12:31 and 14:41 orders to ship one more than oldest first.";
+  else reason = `Keep 4 sets for the promised order. The other ${sets(spare)} can cover ${total - 1} more ${total === 2 ? "order" : "orders"}. Earlier invoices win ties.`;
+  return [title, badge, reason];
+}
+
+function decision(order, plan, result) {
+  if (!plan) return '<span class="tag wait">Unplanned</span>';
+  if (plan.includes(order)) {
+    if (result.conditional) return `<span class="tag caution">${icon("clock")}If received</span>`;
+    return `<span class="tag">${icon("check")}${method === 0 ? "Ship" : "Would ship"}</span>`;
+  }
+  const shortage = order.sets - (result.available - sum(plan));
+  return `<span class="short">${shortage} short</span><span class="tag wait">${icon("clock")}Wait</span>`;
+}
+
+function render() {
+  const stock = get("count").valueAsNumber;
+  const result = evaluate(step, stock, expected, cutoff);
+  supply(result, stock);
+  if (result.review) method = 0;
+  const plan = result.plans?.[method];
+  const [title, badge, reason] = explain(result, plan);
+  get("outcome").textContent = title;
+  const caution = result.review || result.conditional || !plan.includes(promise);
+  get("status").classList.toggle("caution", Boolean(caution));
+  get("status").innerHTML = icon(caution ? "alert" : method ? "book" : "shield") + badge;
+  get("why").textContent = reason;
+  get("plans").hidden = !plan;
+  press("plans", method);
+  buttons("plans").forEach((button, i) => {
+    button.querySelector("b").textContent = plan ? result.plans[i].length : "";
+  });
+  get("orders").innerHTML = orders.map(order => `
+    <tr>
+      <th scope="row">${order.id}${order === promise
+        ? '<span class="promised" aria-label="Promised order" role="img" title="Promised order">' + icon("shield") + '</span>' : ""}
+        <span class="order-time">${order.time}</span></th>
+      <td class="time">${order.time}</td>
+      <td>${order.sets}</td>
+      <td><span class="allocation">${decision(order, plan, result)}</span></td>
+    </tr>`).join("");
+}
+
+function selectStep(index, focus = false) {
+  step = index;
+  method = 0;
+  expected = true;
+  cutoff = "15:00";
+  get("count").value = 6;
+  press("steps", step);
+  get("back").disabled = step === 0;
+  get("next").querySelector("span").textContent = step === 3 ? "Start over" : "Next scenario";
+  render();
+  if (focus) {
+    buttons("steps")[step].focus({ preventScroll: true });
+    get("steps").scrollIntoView({ block: "nearest" });
+  }
+}
+
+buttons("steps").forEach((button, i) => button.onclick = () => selectStep(i));
+buttons("plans").forEach((button, i) => button.onclick = () => { method = i; render(); });
+buttons("transit").forEach((button, i) => button.onclick = () => { expected = i === 0; render(); });
+buttons("arrivals").forEach(button => button.onclick = () => { cutoff = button.textContent; render(); });
+get("count").oninput = render;
+get("less").onclick = () => { get("count").stepDown(); render(); };
+get("more").onclick = () => { get("count").stepUp(); render(); };
+get("recount").onclick = () => { get("count").value = get("count").valueAsNumber === 6 ? 3 : 6; render(); };
+get("restart").onclick = () => selectStep(0, true);
+get("back").onclick = () => selectStep(step - 1, true);
+get("next").onclick = () => selectStep((step + 1) % 4, true);
+get("notes").onclick = () => {
+  const dialog = document.querySelector("dialog");
+  dialog.showModal();
+  dialog.scrollTop = 0;
+};
+selectStep(0);
+</script>
+</body>
+</html>

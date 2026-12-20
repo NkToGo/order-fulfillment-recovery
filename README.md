@@ -4,9 +4,17 @@ When a delivery falls short, which orders can still ship today? Compare the
 options and see which customer promises each one keeps.
 
 > [!TIP]
-> **[Try the five-order example](cases/string-lights/README.md)**
-> Five orders need ten sets of lights. Six sets are available. The first
-> customer has already been promised dispatch today.
+> **[Try the interactive walkthrough](walkthrough.html)** · No installation required
+>
+> Download `walkthrough.html` and open it in a browser with JavaScript enabled.
+> On GitHub, use the download button above the file. The walkthrough works
+> offline. Try a recount of **3 sets**, then move the partial delivery cutoff
+> from **15:00** to **15:20**. Which orders can you add?
+
+The walkthrough uses [five historical invoices](cases/string-lights/README.md)
+and simulates the stock, promise, supplier updates and receipts. Your browser
+calculates each plan locally. Open **Case notes** for the data source and
+recorded AI results. The walkthrough cannot save decisions or reserve stock.
 
 ## Try the planner
 
@@ -142,5 +150,7 @@ python -m unittest discover -s tests -v
 The first command checks the supplied extract and all 32 ways to select
 from five orders. The tests compare the planner with those results and
 an exhaustive search over [small orders](docs/planner.md#verification).
+When Node.js is available, the tests also run the walkthrough calculations
+against the Python planner and delivery checks. CI runs both sets of tests.
 [Check the original workbook](cases/string-lights/README.md#check-the-original-workbook)
 to reproduce the invoice evidence independently.

@@ -61,9 +61,11 @@ The [portable installation](installation.md) includes the planner, example
 inputs and recorded evidence. Coordinators can move the application and
 keep their decisions in a separate working folder.
 
-The interactive walkthrough will cover several disruptions. Each example
-will distinguish historical inputs, simulated events, recorded AI results
-and calculations performed during the walkthrough.
+The [interactive walkthrough](../walkthrough.html) compares plans during
+a shortage, distinguishes expected sets from counted arrivals and stops
+for review when supplier messages disagree. The browser recalculates
+allocations from the historical invoices and simulated events. Case notes
+identify the source data and the recorded AI results.
 
 **Acceptance.** Verify a fresh installation and the walkthrough at desktop
 and phone widths. Reopen a decision and reproduce the published examples

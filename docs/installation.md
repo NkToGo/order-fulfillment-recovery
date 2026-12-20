@@ -1,5 +1,13 @@
 # Install the offline planner
 
+**To explore the five orders in a browser**, open
+[walkthrough.html](../walkthrough.html) from the source or installed folder.
+The single file works offline with JavaScript enabled. It covers a stock
+shortage, an expected delivery, a partial arrival and conflicting updates.
+Use **Case notes** to see how the examples and recorded results differ.
+
+## Command line requirements
+
 Use Python 3.10 or later with SQLite support. The planner, the examples
 and the checks below use the standard library. No package download,
 account or model is needed. Use `python3` if that is your Python command.

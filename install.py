@@ -21,7 +21,7 @@ FILES = {
     "evaluation/holdout": (
         "__init__.py", "__main__.py", "protocol.md", "results.md", "score.py",
     ),
-    "": ("run.py",),  # Write the launcher last.
+    "": ("walkthrough.html", "run.py"),  # Write the launcher last.
 }
 
 

@@ -112,6 +112,8 @@ class InstallationTests(unittest.TestCase):
             archive.extractall(self.work)
         installed = self.work / "dispatch"
         self.assertEqual(snapshot(installed), expected)
+        self.assertEqual((installed / "walkthrough.html").read_bytes(),
+                         (ROOT / "walkthrough.html").read_bytes())
         self.assertIn("Ship 536398", self.command("dispatch/run.py", "demo"))
         self.assertIn("16/18", self.command("dispatch/run.py", "verify"))
         for doc in installed.rglob("*.md"):
