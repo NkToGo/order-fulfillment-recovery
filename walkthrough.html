@@ -3,21 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c1320">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>Dispatch walkthrough · Order Fulfillment Recovery</title>
 <style>
 :root {
-  color-scheme: light;
-  --ink: #172f32;
-  --muted: #53686c;
-  --accent: #006a59;
-  --border: #dce4e3;
-  --mint: #a4f5c2;
-  --pale: #e2f6ec;
-  --tape: #fff;
+  color-scheme: dark;
+  --page: #0c1320;
+  --panel: #151f30;
+  --raised: #253851;
+  --border: #354862;
+  --control: #607da1;
+  --ink: #f0f5ff;
+  --muted: #b7c8de;
+  --accent: #94ceff;
+  --on-accent: #0b1c31;
+  --mint: #83e5bb;
+  --amber: #ffd18c;
   font: 16px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
   color: var(--ink);
-  background: #f4f7f6;
+  background: var(--page);
   font-variant-numeric: tabular-nums;
 }
 * { box-sizing: border-box }
@@ -31,105 +37,105 @@ button {
   font: inherit; font-size: .94rem; font-weight: 600; cursor: pointer;
   border: 0; border-radius: 9px; min-height: 44px;
 }
-button:hover:enabled { background: #e9f1ef }
-button:disabled { opacity: .46; cursor: default }
-:focus-visible { outline: 3px solid #2074d4; outline-offset: 3px }
+button:hover:enabled { background: var(--raised) }
+button:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px }
 a { color: var(--accent) }
 .wrap { width: min(1120px, 91%); margin: auto }
-header { background: white; border-bottom: 1px solid var(--border) }
+header { background: var(--panel); border-bottom: 1px solid var(--border) }
 .bar, .brand, .stock, #adjust, .limits, .verdict, footer, footer p, .log-entry { display: flex; align-items: center }
 .bar { min-height: 70px; gap: .65rem }
 #notes { white-space: nowrap }
 .brand { gap: .7rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -.035em; margin-right: auto }
-.brand svg { width: 2rem; height: 2rem; color: var(--accent); stroke: none }
-#restart { border: 1px solid #cedbd8 }
+.brand svg, #inventory svg { --tape: var(--panel); stroke: none }
+.brand svg { width: 2rem; height: 2rem; color: var(--accent) }
+#restart { border: 1px solid var(--control) }
 h1 { margin-top: clamp(1.5rem, 3.4vh, 3rem); font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.16; letter-spacing: -.045em; text-wrap: balance }
 p { text-wrap: pretty }
 .intro { margin: .5rem 0 1.5rem; color: var(--muted); font-size: 1.08rem }
 #steps { display: grid; grid-template-columns: repeat(4,1fr); gap: .6rem; margin-bottom: 1.25rem }
-#steps button { justify-content: flex-start; background: #fff; padding: .8rem 1rem; border: 1px solid var(--border); gap: .8rem }
+#steps button { justify-content: flex-start; background: var(--panel); padding: .8rem 1rem; border: 1px solid var(--border); gap: .8rem }
 #steps span {
   display: grid; place-items: center; border-radius: 50%; width: 1.72rem; height: 1.72rem;
-  font-size: .85rem; background: #edf2f2; color: var(--muted); flex: none;
+  font-size: .85rem; background: var(--raised); color: var(--accent); flex: none;
 }
-#steps button:hover, #plans button:hover { border-color: var(--accent) }
-#steps button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); background: #e6f7ef }
-#steps [aria-pressed=true] span { color: white; background: var(--accent) }
+#steps button:hover, #plans button:hover, .options button:hover { border-color: var(--accent) }
+#steps button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); background: #1b304a }
+#steps [aria-pressed=true] span { color: var(--on-accent); background: var(--accent) }
 .workspace { display: grid; grid-template-columns: 35fr 65fr; gap: 1.25rem }
-section { border-radius: 18px; padding: clamp(1.2rem, 2.35vw, 2rem); min-width: 0 }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: clamp(1.2rem, 2.35vw, 2rem); min-width: 0 }
 .supply {
-  --tape: #15574e; background: #103f3d; color: #fff;
+  --panel: #192a41;
   display: flex; flex-direction: column; font-size: .95rem;
 }
-.supply :focus-visible { outline-color: #ffe091 }
-.eyebrow { color: #c2ded6; font-weight: 600; text-transform: uppercase; font-size: .77rem; letter-spacing: .12em }
+.eyebrow { color: var(--accent); font-weight: 600; text-transform: uppercase; font-size: .77rem; letter-spacing: .12em }
 .stock, .limits, .verdict { justify-content: space-between }
 .stock { margin: .2rem 0 .9rem }
 .stock h2 { font-size: 1.3rem; line-height: 1.15; font-weight: 500; letter-spacing: -.025em }
 #quantity { font-size: 3.55rem; font-weight: 650; letter-spacing: -.04em }
 #adjust { gap: .6rem }
-#adjust button { font-size: 1.55rem; width: 44px; border: 1px solid #71948e; font-weight: 400 }
+#adjust button { font-size: 1.55rem; width: 44px; border: 1px solid var(--control); font-weight: 400 }
 #inventory { display: grid; grid-template-columns: repeat(5,1fr); gap: .45rem .8rem; color: var(--mint); margin: .25rem 0 1.35rem }
-#inventory svg { width: 100%; max-height: 49px; height: auto; aspect-ratio: 1; stroke: none }
-#inventory .empty { color: #628981; opacity: .52 }
-#inventory .due { color: #ffce81 }
+#inventory svg { width: 100%; max-height: 49px; height: auto; aspect-ratio: 1 }
+#inventory .empty { color: #465f7e }
+#inventory .due { color: var(--amber) }
 #count {
   display: block; width: 100%; height: 40px; cursor: pointer; margin: 0; appearance: none;
-  background: linear-gradient(to right, var(--mint) var(--fill), #557971 var(--fill)) center / 100% 6px no-repeat;
+  background: linear-gradient(to right, var(--mint) var(--fill), var(--control) var(--fill)) center / 100% 6px no-repeat;
 }
-#count::-webkit-slider-thumb { appearance: none; background: white; height: 21px; width: 21px; border-radius: 50%; box-shadow: 0 2px 6px #0003 }
-#count::-moz-range-thumb { background: white; height: 21px; width: 21px; border-radius: 50%; border: 0 }
-.limits { font-size: .82rem; color: #c2ded6 }
-.promise, .supply p, blockquote, .log-entry { color: #d6e8e4 }
-.promise { display: flex; gap: .7rem; border-top: 1px solid #47716a; padding-top: 1.2rem; margin-top: 1.3rem }
+#count::-webkit-slider-thumb { appearance: none; background: var(--ink); height: 21px; width: 21px; border-radius: 50%; box-shadow: 0 2px 6px #0003 }
+#count::-moz-range-thumb { background: var(--ink); height: 21px; width: 21px; border-radius: 50%; border: 0 }
+.limits { font-size: .82rem; color: var(--muted) }
+.promise, .supply p, .log-entry { color: var(--muted) }
+.promise { display: flex; gap: .7rem; border-top: 1px solid var(--border); padding-top: 1.2rem; margin-top: 1.3rem }
 .promise svg { color: var(--mint); margin-top: .13rem; width: 1.5rem; height: 1.5rem }
 h3 { font-size: 1rem; margin-bottom: .28rem; line-height: 1.35 }
-.supply h3 { color: white }
-.link { font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; color: var(--mint); padding: 0; margin-left: 2.2rem }
-.supply button:hover:enabled { background: #ffffff19 }
-.supply .link:hover:enabled { background: transparent; color: white }
+.supply h3 { color: var(--ink) }
+.link { font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; color: var(--accent); padding: 0; margin-left: 2.2rem }
+.link:hover:enabled { background: transparent; color: var(--ink) }
 .options { display: flex; gap: .4rem; margin: .7rem 0 .85rem }
-.options button { flex: 1; border: 1px solid #71948e; padding: 0 .25rem; font-size: .9rem }
-.options button[aria-pressed=true] { color: #0c4038; background: var(--mint); border-color: var(--mint) }
-blockquote { border-left: 3px solid #6ea69b; padding-left: .75rem; margin: .75rem 0; font-size: .94rem }
+.options button { flex: 1; border: 1px solid var(--control); padding: 0 .25rem; font-size: .9rem }
+blockquote { border-left: 3px solid var(--amber); padding-left: .75rem; margin: .75rem 0; font-size: .94rem }
 .supply p { font-size: .9rem }
 #log { margin: 0 0 .7rem }
 .log-entry { gap: .5rem; font-size: .93rem; padding: .24rem 0 }
 .log-entry strong { color: var(--mint); margin-left: auto }
-.log-entry .late { color: #ffce81 }
-.result { background: #fff; border: 1px solid var(--border); box-shadow: 0 3px 8px #082c2504; padding-bottom: 1rem }
+.log-entry .late { color: var(--amber) }
+.result { padding-bottom: 1rem }
 .verdict { gap: .7rem; flex-wrap: wrap }
 .verdict h2, dialog h2 { font-size: 1.72rem; letter-spacing: -.035em; line-height: 1.2 }
-#status, .tag { display: inline-flex; align-items: center; gap: .35rem; padding: .33rem .67rem; font-size: .82rem; line-height: 1.32; font-weight: 600; border-radius: 2rem; color: var(--accent); background: var(--pale) }
-#status.caution, .tag.caution { color: #844406; background: #fff1d9 }
+#status, .tag { display: inline-flex; align-items: center; gap: .35rem; padding: .33rem .67rem; font-size: .82rem; line-height: 1.32; font-weight: 600; border-radius: 2rem; color: var(--mint); background: #143835 }
+#status.caution, .tag.caution { color: var(--amber); background: #3c3023 }
 #why { color: var(--muted); margin: .7rem 0 1.1rem; min-height: 3em }
 #plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: .9rem }
-#plans button { padding: .55rem .25rem; border: 1px solid var(--border); font-size: .9rem; line-height: 1.25; gap: .45rem }
-#plans b { display: grid; place-items: center; background: #edf2f2; border-radius: 6px; min-width: 1.55rem; height: 1.55rem }
-#plans button[aria-pressed=true] { color: white; background: var(--accent); border-color: var(--accent) }
-#plans [aria-pressed=true] b { color: white; background: #ffffff26 }
+#plans button { padding: .55rem .25rem; border: 1px solid var(--control); font-size: .9rem; line-height: 1.25; gap: .45rem }
+#plans b { display: grid; place-items: center; background: var(--raised); border-radius: 6px; min-width: 1.55rem; height: 1.55rem }
+#plans button[aria-pressed=true], .options button[aria-pressed=true], #next {
+  color: var(--on-accent); background: var(--accent); border-color: var(--accent);
+}
+#plans [aria-pressed=true] b { background: #c4e5ff }
+#plans button[aria-pressed=true]:hover, .options button[aria-pressed=true]:hover, #next:hover { background: #b4dfff }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: .95rem }
 th { font-weight: 600 }
 thead { color: var(--muted); font-size: .82rem }
 th, td { padding: .65rem .25rem }
-tbody tr { border-top: 1px solid #e6ebea; height: 3.32rem }
+tbody tr { border-top: 1px solid var(--border); height: 3.32rem }
 th:last-child, td:last-child { text-align: right }
 td:nth-child(3), th:nth-child(3) { text-align: center }
 td.time { color: var(--muted) }
 .order-time { display: none }
 .promised { color: var(--accent); vertical-align: middle; margin-left: .34rem }
-.tag.wait { background: #edf1f2; color: #495e64 }
+.tag.wait { background: var(--raised); color: #d1dff0 }
 .allocation { display: flex; justify-content: flex-end; align-items: center; gap: .65rem }
 .short { font-size: .85rem; color: var(--muted) }
 footer { margin: 1.15rem 0; gap: .7rem }
 footer p { color: var(--muted); font-size: .88rem; gap: .45rem; margin-right: auto }
 #back svg { transform: rotate(180deg) }
-#next { background: var(--accent); color: #fff; padding: .72rem 1.15rem }
-#next:hover { background: #074e44 }
-dialog { width: min(92%, 540px); color: var(--ink); border: none; padding: 2rem; border-radius: 16px; max-height: 85dvh }
-dialog::backdrop { background: #092d32a6 }
+#next { padding: .72rem 1.15rem }
+dialog { width: min(92%, 540px); color: var(--ink); background: var(--panel); border: 1px solid var(--border); padding: 2rem; border-radius: 16px; max-height: 85dvh }
+dialog::backdrop { background: #040912bc }
 body:has(dialog[open]) { overflow: hidden }
-dialog form { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -2rem; background: white; margin: -2rem 0 -.5rem; padding: 1rem 0 .5rem }
+dialog form { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -2rem; background: var(--panel); margin: -2rem 0 -.5rem; padding: 1rem 0 .5rem }
 dialog button { font-weight: 400; font-size: 1.7rem }
 dialog h3 { margin-top: 1.2rem }
 dialog p { color: var(--muted); font-size: .96rem; margin-top: .4rem }
